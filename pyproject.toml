@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "browserly"
 version = "0.1.0"
-description = "Control your existing Chrome session from Python through a browser extension and native messaging host."
+description = "Programmatically give agents, automations and scripts access to your existing browser session."
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = []

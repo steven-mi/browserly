@@ -1,8 +1,11 @@
 # Browserly
 
-Drive your **existing, logged-in Chrome** from Python. A Manifest V3 extension executes commands in the
-browser, a native-messaging host bridges it to local programs, and a Python SDK gives you a
-`Browser` / `Page` / `Locator` / `Scroll` API. No separate automated browser instance, no debug port.
+**Programmatically give access to your browser, for agents, automations and anything else that needs it.**
+
+Browserly lets a program use the Chrome you already have open: your tabs, your logins, your cookies. Agents, scripts and
+automations get a clean API (`Browser` / `Tabs` / `Page` / `Locator` / `Scroll`) instead of a separate, logged-out
+automated browser. Under the hood a Manifest V3 extension runs the commands, a native-messaging host connects it to local
+programs over a private socket, and nothing listens on the network. You decide which sites the program may touch.
 
 ```python
 from browserly import Browser
