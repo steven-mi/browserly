@@ -1,50 +1,110 @@
 name: Release
 
-# Push a tag like v0.1.0 to publish. The tag must match browserly.__version__ and extension/manifest.json.
+# Run this from the Actions tab ("Run workflow") on the main branch and enter a version like 0.2.0.
+# It bumps the version, tests, builds, publishes to PyPI, commits the bump, tags it and creates the GitHub release.
+# Tick "dry run" to do everything up to (and not including) publishing.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, as X.Y.Z (must be higher than the current one)"
+        required: true
+        type: string
+      dry_run:
+        description: "Dry run: test and build only, publish nothing"
+        required: false
+        type: boolean
+        default: false
+
+# Two releases at once would race on the version bump.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  # Everything that can fail safely: nothing is published or pushed here.
+  prepare:
+    name: Test and build ${{ inputs.version }}
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
     steps:
+      - name: Only release from main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Run this workflow on the main branch (it was run on $GITHUB_REF_NAME)."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check the tag matches the version
+      - run: python -m pip install -e '.[dev]'
+
+      - name: Check the version is a valid next release
         run: |
-          python - <<'PY'
-          import json, os, re, sys
-          tag = os.environ["GITHUB_REF_NAME"]
-          init = open("python/browserly/__init__.py").read()
-          version = re.search(r'__version__ = "([^"]+)"', init).group(1)
-          manifest = json.load(open("extension/manifest.json"))["version"]
-          if not (tag == f"v{version}" and manifest == version):
-              sys.exit(f"tag {tag}, browserly.__version__ {version}, extension manifest {manifest} must all agree")
-          PY
-      - run: python -m pip install build twine
-      - run: python -m build
-      - run: twine check dist/*
-      - name: Zip the extension for sideloading or a Web Store upload
+          python scripts/bump_version.py "$VERSION" --check
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/browserly-py/$VERSION/json")
+          if [ "$status" = "200" ]; then
+            echo "::error::browserly-py $VERSION is already on PyPI, and a version can never be reused."
+            exit 1
+          fi
+
+      - name: Set the version
+        run: python scripts/bump_version.py "$VERSION"
+
+      - name: Run the tests
+        run: pytest -q
+
+      - name: Build and check the distribution
+        run: |
+          python -m build
+          twine check dist/*
+
+      - name: Zip the extension (for sideloading or a Chrome Web Store upload)
         run: |
           mkdir extension-zip
-          (cd extension && zip -r "../extension-zip/browserly-extension-${GITHUB_REF_NAME#v}.zip" . -x '.DS_Store' '*/.DS_Store')
+          (cd extension && zip -r "../extension-zip/browserly-extension-$VERSION.zip" . -x '.DS_Store' '*/.DS_Store')
+
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: extension-zip
           path: extension-zip/
+          if-no-files-found: error
 
+      - name: Summary
+        run: |
+          {
+            echo "### Release $VERSION"
+            echo
+            if [ "${{ inputs.dry_run }}" = "true" ]; then
+              echo "Dry run: tests passed and the package builds. Nothing was published."
+            else
+              echo "Tests passed and the package built. Publishing next."
+            fi
+            echo
+            echo '```'
+            ls -l dist extension-zip
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The one irreversible step, kept on its own so it only runs after everything above passed.
   publish-pypi:
-    needs: build
+    name: Publish to PyPI
+    needs: prepare
+    if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -58,12 +118,36 @@ jobs:
         with:
           packages-dir: dist/
 
-  github-release:
+  # Record the release in git once it is out: version commit on main, tag, GitHub release.
+  finalize:
+    name: Commit, tag and create the GitHub release
     needs: publish-pypi
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          # If main is protected, add a RELEASE_TOKEN secret (a fine-grained token allowed to push to main).
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Commit the version bump and tag it
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python scripts/bump_version.py "$VERSION"
+          git commit -am "Release v$VERSION"
+          git tag -a "v$VERSION" -m "v$VERSION"
+          if ! git push origin HEAD:main; then
+            echo "::error::browserly-py $VERSION is on PyPI, but pushing the version commit to main failed (main moved or is protected)."
+            echo "::error::Fix by hand: set the version to $VERSION in python/browserly/__init__.py and extension/manifest.json, merge it, tag v$VERSION and create the release."
+            exit 1
+          fi
+          git push origin "v$VERSION"
       - uses: actions/download-artifact@v4
         with:
           name: dist
@@ -75,4 +159,4 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* extension-zip/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "v$VERSION" dist/* extension-zip/* --verify-tag --title "v$VERSION" --generate-notes

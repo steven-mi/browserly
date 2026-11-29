@@ -13,7 +13,7 @@ There are four layers. Each catches a different class of bug.
 | Layer | Files | Needs | What it proves |
 |---|---|---|---|
 | Protocol + host + SDK | `tests/test_protocol.py`, `tests/test_browser.py` | Python only | Framing, validation, schema sync, request routing, errors, timeouts, events, socket permissions. Runs the **real host process** with a fake extension on its stdio. |
-| CLI + packaging | `tests/test_cli.py`, `tests/test_packaging.py` | Python (packaging needs `setuptools>=77`) | `browserly install/update/uninstall/doctor` against temp directories, the launcher starting the host from a bare environment, and a built wheel: its metadata, that it contains the SDK, host and every file the extension manifest references, and that the unpacked wheel installs itself. |
+| CLI + packaging | `tests/test_cli.py`, `tests/test_packaging.py`, `tests/test_release.py` | Python (packaging needs `setuptools>=77`) | `browserly install/update/uninstall/doctor` against temp directories, the launcher starting the host from a bare environment, and a built wheel: its metadata, that it contains the SDK, host and every file the extension manifest references, and that the unpacked wheel installs itself; plus the version-bump script the release workflow uses. |
 | Page engines | `tests/engine/engine.test.mjs` (run from `tests/test_engines.py`) | Node 22+, Chrome | The real `extension/engines/*.js` against fixture pages in headless Chrome over CDP. |
 | End to end | `tests/test_e2e_chrome.py` | Chrome for Testing or Chromium, Node | Real browser + the real extension + native messaging + host + SDK. |
 
