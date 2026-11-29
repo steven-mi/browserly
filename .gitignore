@@ -33,3 +33,4 @@ screenshots/
 *.jpg
 !tests/**/*.png
 !tests/**/*.jpg
+!extension/icons/*.png
