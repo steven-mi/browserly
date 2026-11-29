@@ -80,15 +80,15 @@ class ExtError(Exception):
 
 
 @pytest.fixture
-def hb_home():
-    d = tempfile.mkdtemp(prefix="hb", dir="/tmp")
+def bl_home():
+    d = tempfile.mkdtemp(prefix="bl", dir="/tmp")
     yield d
     shutil.rmtree(d, ignore_errors=True)
 
 
 @pytest.fixture
-def host(hb_home, monkeypatch):
-    env = dict(os.environ, HUMANBROWSER_HOME=hb_home, HUMANBROWSER_DEV="1")
+def host(bl_home, monkeypatch):
+    env = dict(os.environ, BROWSERLY_HOME=bl_home, BROWSERLY_DEV="1")
     proc = subprocess.Popen(
         [sys.executable, str(ROOT / "native-host" / "host.py")],
         stdin=subprocess.PIPE,
@@ -96,7 +96,7 @@ def host(hb_home, monkeypatch):
         stderr=subprocess.PIPE,
         env=env,
     )
-    sock = Path(hb_home) / "host.sock"
+    sock = Path(bl_home) / "host.sock"
     for _ in range(100):
         if sock.exists():
             break
@@ -106,7 +106,7 @@ def host(hb_home, monkeypatch):
     ext = FakeExtension(proc)
     ext.socket_path = str(sock)
     ext.proc = proc
-    ext.home = hb_home
+    ext.home = bl_home
     yield ext
     try:
         proc.stdin.close()

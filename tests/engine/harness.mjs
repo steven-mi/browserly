@@ -71,7 +71,7 @@ export async function start() {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${server.address().port}`;
 
-  const profile = mkdtempSync(join(tmpdir(), "hb-chrome-"));
+  const profile = mkdtempSync(join(tmpdir(), "browserly-chrome-"));
   const port = 9300 + Math.floor(Math.random() * 500);
   const proc = spawn(
     chrome,
@@ -124,9 +124,9 @@ export async function start() {
       await evaluate(`window.__events = []; window.chrome = { runtime: { sendMessage: (m) => window.__events.push(m) } }; true`);
       for (const src of engineSource) await evaluate(src, false);
     },
-    // Runs a page-engine command exactly like router.js does: window.__hb.run(command, args).
+    // Runs a page-engine command exactly like router.js does: window.__browserly.run(command, args).
     async run(command, args = {}) {
-      const r = await evaluate(`window.__hb.run(${JSON.stringify(command)}, ${JSON.stringify(args)})`);
+      const r = await evaluate(`window.__browserly.run(${JSON.stringify(command)}, ${JSON.stringify(args)})`);
       return r;
     },
     // Convenience: result or throw {code,message}.

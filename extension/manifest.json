@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "HumanBrowser",
+  "name": "Browserly",
   "version": "0.1.0",
   "description": "Lets local programs drive your existing browser session through a native messaging host.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAm2qsV2PPeVo1ybWLu6wFlW4mzlShlAYs3JO/eqwvMuLOFtVT+vN2rLLcIVyn2FsgFA2at+We8FtKVWIUnesICiVp4sBaW5/TdmCTbYFOiM5Z042SXoSLscA8JS6OXnvcw6GhBIXSELiUKiE6Rm5wR8GVw4hHqlyu4uyMmwymtoFj2hfmuNDUXe5seCTehzFmQHiD8TsuONN0h4dwPhBd9YYB6JKZ8lxKJAbKgxe0wRORqsO1ilW3oHk1wWtPpeDAmp8M8sAxbA4zWYKKFerhSamIFifrxDxodSv8TGa0bGmZyI+1mypk33MM/AFvVPIDS3ayDwcWYtUbKP0Tz9Fo4wIDAQAB",

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Callable
 if TYPE_CHECKING:
     from .page import Page
 
-log = logging.getLogger("humanbrowser")
+log = logging.getLogger("browserly")
 
 # Events that need an observer installed inside the page; the rest are always emitted.
 PAGE_SIDE_EVENTS = {"content_changed", "scroll"}

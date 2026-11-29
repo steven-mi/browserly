@@ -1,9 +1,9 @@
-// HumanBrowser page engine: synthetic mouse input (DOM events).
+// Browserly page engine: synthetic mouse input (DOM events).
 // Events are untrusted (isTrusted === false). Trusted input would need the optional native helper.
 (() => {
-  const hb = window.__hb;
-  if (hb.ready) return;
-  const { HBError } = hb;
+  const bl = window.__browserly;
+  if (bl.ready) return;
+  const { BrowserlyError } = bl;
 
   const BUTTON = { left: 0, middle: 1, right: 2 };
   const MASK = { left: 1, middle: 4, right: 2 };
@@ -51,7 +51,7 @@
   const FOCUSABLE = 'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable=""],[contenteditable="true"]';
 
   const clickAt = async (el, x, y, { button = "left", clicks = 1 } = {}) => {
-    if (!(button in BUTTON)) throw new HBError("INVALID_ARGUMENT", `Unknown mouse button: ${button}`);
+    if (!(button in BUTTON)) throw new BrowserlyError("INVALID_ARGUMENT", `Unknown mouse button: ${button}`);
     moveTo(x, y, el);
     const b = BUTTON[button];
     for (let i = 1; i <= clicks; i++) {
@@ -71,9 +71,9 @@
     if (clicks === 2 && button === "left") fire(el, "dblclick", x, y, { button: 0, detail: 2 });
   };
 
-  hb.mouse = { fire, moveTo, clickAt, state };
+  bl.mouse = { fire, moveTo, clickAt, state };
 
-  const C = hb.commands;
+  const C = bl.commands;
   C["mouse.move"] = async (a) => {
     moveTo(a.x, a.y);
     return { x: a.x, y: a.y };
@@ -82,9 +82,9 @@
     const x = a.x ?? state.x;
     const y = a.y ?? state.y;
     const el = document.elementFromPoint(x, y);
-    if (!el) throw new HBError("ELEMENT_NOT_FOUND", `No element at (${x}, ${y})`);
+    if (!el) throw new BrowserlyError("ELEMENT_NOT_FOUND", `No element at (${x}, ${y})`);
     await clickAt(el, x, y, { button: a.button || "left", clicks: a.clicks || 1 });
-    return { x, y, target: hb.cssPath(el) };
+    return { x, y, target: bl.cssPath(el) };
   };
   C["mouse.wheel"] = async (a) => {
     const x = a.x ?? state.x;
@@ -107,10 +107,10 @@
     let scrolled = false;
     if (notPrevented) {
       // Emulate the default action: scroll the nearest scrollable ancestor.
-      const scroller = hb.scroll.nearestScrollable(el, dx, dy);
+      const scroller = bl.scroll.nearestScrollable(el, dx, dy);
       const before = scroller.metrics();
       scroller.by(dx, dy);
-      await hb.nextFrame();
+      await bl.nextFrame();
       const after = scroller.metrics();
       scrolled = before.scrollX !== after.scrollX || before.scrollY !== after.scrollY;
     }

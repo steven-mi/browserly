@@ -346,7 +346,7 @@ test("content_changed and scroll events are emitted and can be unsubscribed", { 
   const ev = await val("window.__events");
   const cc = ev.filter((e) => e.event === "content_changed");
   assert.ok(cc.length >= 1 && cc[0].data.added >= 2, JSON.stringify(ev));
-  assert.equal(cc[0].type, "hb_event");
+  assert.equal(cc[0].type, "browserly_event");
   await h.ok("scroll.by", { direction: "down", amount: 100 });
   await sleep(500);
   assert.ok((await val("window.__events")).some((e) => e.event === "scroll" && e.data.scrollY === 100));

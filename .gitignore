@@ -22,12 +22,13 @@ node_modules/
 *.pem
 *.key
 
-# Local HumanBrowser state (normally lives in ~/.humanbrowser)
-.humanbrowser/
+# Local Browserly state (normally lives in ~/.browserly)
+.browserly/
 *.sock
 host.log
 
 # Screenshots written by examples/tests
+screenshots/
 *.png
 *.jpg
 !tests/**/*.png

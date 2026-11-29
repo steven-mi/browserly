@@ -2,7 +2,7 @@
 
 import sys
 
-from humanbrowser import Browser
+from browserly import Browser
 
 url, selector = sys.argv[1], sys.argv[2]      # e.g. https://news.example.com ".story"
 

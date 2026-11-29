@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "humanbrowser"
+name = "browserly"
 version = "0.1.0"
 description = "Control your existing Chrome session from Python through a browser extension and native messaging host."
 readme = "README.md"

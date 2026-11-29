@@ -1,6 +1,6 @@
 """Open a page, read it, interact with it, take a screenshot."""
 
-from humanbrowser import Browser
+from browserly import Browser
 
 with Browser.connect() as browser:
     page = browser.tabs.open("https://example.com")

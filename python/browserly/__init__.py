@@ -1,4 +1,4 @@
-"""HumanBrowser: control your existing Chrome session from Python."""
+"""Browserly: control your existing Chrome session from Python."""
 
 from .browser import Browser
 from .exceptions import (
@@ -7,7 +7,7 @@ from .exceptions import (
     ElementNotFoundError,
     ElementNotVisibleError,
     ExecutionError,
-    HumanBrowserError,
+    BrowserlyError,
     NavigationError,
     PermissionDeniedError,
     ProtocolError,
@@ -25,7 +25,7 @@ __version__ = "0.1.0"
 
 __all__ = [
     "Browser", "Page", "Locator", "Scroll", "Tabs", "Mouse", "Keyboard",
-    "HumanBrowserError", "ConnectionError", "BrowserUnavailableError", "TabNotFoundError",
+    "BrowserlyError", "ConnectionError", "BrowserUnavailableError", "TabNotFoundError",
     "NavigationError", "ElementNotFoundError", "ElementNotVisibleError", "TimeoutError",
     "PermissionDeniedError", "ProtocolError", "ExecutionError",
 ]

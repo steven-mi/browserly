@@ -10,7 +10,7 @@ from typing import Any, Callable, Protocol
 
 import protocol
 
-log = logging.getLogger("humanbrowser.host")
+log = logging.getLogger("browserly.host")
 
 MAX_PENDING_PER_CLIENT = 256
 

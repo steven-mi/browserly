@@ -1,7 +1,7 @@
-// HumanBrowser service worker: owns the native-messaging port to the local host process.
+// Browserly service worker: owns the native-messaging port to the local host process.
 import { PROTOCOL_VERSION, handleCommand, setEmitter, supportedCommands } from "./router.js";
 
-const HOST_NAME = "com.humanbrowser.host";
+const HOST_NAME = "com.browserly.host";
 let port = null;
 let retryDelay = 1000;
 
@@ -11,7 +11,7 @@ const send = (msg) => {
     port.postMessage(msg);
     return true;
   } catch (e) {
-    console.warn("[humanbrowser] send failed", e);
+    console.warn("[browserly] send failed", e);
     return false;
   }
 };
@@ -28,14 +28,14 @@ const connect = () => {
   try {
     port = chrome.runtime.connectNative(HOST_NAME);
   } catch (e) {
-    console.warn("[humanbrowser] connectNative failed", e);
+    console.warn("[browserly] connectNative failed", e);
     port = null;
     return;
   }
   port.onMessage.addListener(onMessage);
   port.onDisconnect.addListener(() => {
     const err = chrome.runtime.lastError;
-    if (err) console.warn("[humanbrowser] native host disconnected:", err.message);
+    if (err) console.warn("[browserly] native host disconnected:", err.message);
     port = null;
     // Back off; the alarm below also retries so a sleeping service worker is revived.
     setTimeout(connect, retryDelay);
@@ -58,7 +58,7 @@ chrome.runtime.onInstalled.addListener((details) => {
   connect();
   if (details.reason === "install") chrome.runtime.openOptionsPage();
 });
-chrome.alarms.create("hb-keepalive", { periodInMinutes: 1 });
+chrome.alarms.create("browserly-keepalive", { periodInMinutes: 1 });
 chrome.alarms.onAlarm.addListener(connect);
 
 connect();

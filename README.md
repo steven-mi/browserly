@@ -1,11 +1,11 @@
-# HumanBrowser
+# Browserly
 
 Drive your **existing, logged-in Chrome** from Python. A Manifest V3 extension executes commands in the
 browser, a native-messaging host bridges it to local programs, and a Python SDK gives you a
 `Browser` / `Page` / `Locator` / `Scroll` API. No separate automated browser instance, no debug port.
 
 ```python
-from humanbrowser import Browser
+from browserly import Browser
 
 with Browser.connect() as browser:
     page = browser.tabs.open("https://example.com")
@@ -15,6 +15,8 @@ with Browser.connect() as browser:
     results = page.scroll.collect(".result", max_iterations=20)   # infinite scroll
     page.screenshot("results.png")
 ```
+
+**Docs:** [Installing](docs/installing.md) · [Architecture](docs/architecture.md) · [Testing](docs/testing.md)
 
 ## Status
 
@@ -40,8 +42,13 @@ python3 scripts/install.py                 # registers the native host for detec
 1. Open `chrome://extensions`, enable **Developer mode**, **Load unpacked** → `./extension`.
 2. The options page opens on first install. **Grant site access** (all sites, or specific origins). Without it the
    extension can list and open tabs but cannot read or act on pages.
-3. `python3 -c "from humanbrowser import Browser; print(Browser.connect().status())"` (with `python/` on `PYTHONPATH`,
+3. `python3 -c "from browserly import Browser; print(Browser.connect().status())"` (with `python/` on `PYTHONPATH`,
    or `pip install -e .`).
+
+After changing code, run `python3 scripts/update.py` (add `--pull` to `git pull` first). It refreshes the native host
+manifest and launcher, then asks the running extension to reload itself, which also restarts the host on the new code.
+If Chrome is not connected it tells you to use the reload icon on `chrome://extensions`. Loading the extension the first
+time still needs "Load unpacked" once.
 
 The extension ID is pinned by the `key` in `manifest.json` (`kolnbghimjimjdckimcjklcpohocbajd`). If you publish under
 another ID: `scripts/install.py --extension-id <id>`. `--uninstall` removes the manifest. macOS and Linux only for now.
@@ -53,7 +60,7 @@ Python SDK ──(newline JSON, Unix socket 0600)──> native host ──(nati
 ```
 
 Chrome starts the host and owns its stdin/stdout, so a separate SDK process cannot talk to it directly. The host
-therefore also listens on a private Unix socket (`~/.humanbrowser/host.sock`, directory `0700`, socket `0600`). No TCP
+therefore also listens on a private Unix socket (`~/.browserly/host.sock`, directory `0700`, socket `0600`). No TCP
 port is opened. The wire format is documented in `protocol/schema.json` (generated from `native-host/protocol.py` by
 `scripts/gen_schema.py`; a test fails if they drift).
 
@@ -114,7 +121,7 @@ that yielded nothing new (it nudges up and down first to retrigger sentinels), o
 - Navigation is limited to `http:`, `https:`, `file:` and `about:blank` (no `javascript:` / `data:` / `chrome:`).
 - The native host only runs for the pinned extension origin, validates every request against a command allowlist and
   the protocol schema, re-keys request IDs per client, limits message size, and logs sensitive commands to
-  `~/.humanbrowser/host.log`. `~/.humanbrowser/config.json` can set `denied_commands` / `allowed_commands`.
+  `~/.browserly/host.log`. `~/.browserly/config.json` can set `denied_commands` / `allowed_commands`.
 - Any process running as your user can connect to the socket. Treat it like your browser profile.
 - Not implemented: per-operation authorisation prompts for form submission, purchases or downloads. Do not assume
   automation is undetectable; synthetic events have `isTrusted === false`.
@@ -122,7 +129,7 @@ that yielded nothing new (it nudges up and down first to retrigger sentinels), o
 
 ## Errors
 
-`HumanBrowserError` → `ConnectionError`, `BrowserUnavailableError`, `TabNotFoundError`, `NavigationError`,
+`BrowserlyError` → `ConnectionError`, `BrowserUnavailableError`, `TabNotFoundError`, `NavigationError`,
 `ElementNotFoundError`, `ElementNotVisibleError`, `TimeoutError`, `PermissionDeniedError`, `ProtocolError`,
 `ExecutionError`. Each carries the protocol `.code`. Nothing is retried automatically.
 
@@ -138,5 +145,5 @@ pytest tests/test_protocol.py tests/test_browser.py     # no browser needed
 - `tests/engine/`: the real page engines in headless Chrome against fixture pages (forms, infinite scroll with an
   IntersectionObserver sentinel, nested containers, a virtualised list). Needs Node 22+ and Chrome (`CHROME_BIN`).
 - `test_e2e_chrome.py`: real Chromium + the real extension + native messaging + host + SDK, in a throwaway profile. Needs
-  Chrome for Testing or Chromium (`HUMANBROWSER_TEST_CHROME`; branded Chrome ≥137 ignores `--load-extension`). The test copy of
+  Chrome for Testing or Chromium (`BROWSERLY_TEST_CHROME`; branded Chrome ≥137 ignores `--load-extension`). The test copy of
   the extension gets `host_permissions` up front, because granting optional permissions requires a user click.

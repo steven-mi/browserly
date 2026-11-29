@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""HumanBrowser native messaging host.
+"""Browserly native messaging host.
 
 Chrome starts this process when the extension calls chrome.runtime.connectNative().
 It bridges the extension (stdin/stdout, native messaging framing) to local SDK clients
 through a private Unix domain socket (mode 0600 inside a 0700 directory). No TCP listener is opened.
 
 Environment:
-  HUMANBROWSER_HOME    state directory (default ~/.humanbrowser)
-  HUMANBROWSER_SOCKET  socket path (default $HUMANBROWSER_HOME/host.sock)
-  HUMANBROWSER_DEV=1   allow running without Chrome's origin argument (tests)
+  BROWSERLY_HOME    state directory (default ~/.browserly)
+  BROWSERLY_SOCKET  socket path (default $BROWSERLY_HOME/host.sock)
+  BROWSERLY_DEV=1   allow running without Chrome's origin argument (tests)
 """
 
 from __future__ import annotations
@@ -30,12 +30,12 @@ from router import Router  # noqa: E402
 
 DEFAULT_EXTENSION_IDS = {"kolnbghimjimjdckimcjklcpohocbajd"}
 
-HOME = Path(os.environ.get("HUMANBROWSER_HOME") or Path.home() / ".humanbrowser")
-SOCKET_PATH = Path(os.environ.get("HUMANBROWSER_SOCKET") or HOME / "host.sock")
+HOME = Path(os.environ.get("BROWSERLY_HOME") or Path.home() / ".browserly")
+SOCKET_PATH = Path(os.environ.get("BROWSERLY_SOCKET") or HOME / "host.sock")
 CONFIG_PATH = HOME / "config.json"
 LOG_PATH = HOME / "host.log"
 
-log = logging.getLogger("humanbrowser.host")
+log = logging.getLogger("browserly.host")
 
 
 def load_config() -> dict[str, Any]:
@@ -208,7 +208,7 @@ def check_origin(argv: list[str]) -> None:
             return
         log.error("rejected caller origin %s", origin)
         sys.exit(2)
-    if os.environ.get("HUMANBROWSER_DEV") == "1":
+    if os.environ.get("BROWSERLY_DEV") == "1":
         return
     log.error("no extension origin argument; refusing to run outside Chrome")
     sys.exit(2)
@@ -222,7 +222,7 @@ def main() -> None:
         pass
     logging.basicConfig(
         filename=str(LOG_PATH),
-        level=logging.DEBUG if os.environ.get("HUMANBROWSER_DEBUG") else logging.INFO,
+        level=logging.DEBUG if os.environ.get("BROWSERLY_DEBUG") else logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
     )
     check_origin(sys.argv)

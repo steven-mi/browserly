@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-import humanbrowser as hb
+import browserly as bl
 from conftest import ExtError
 
 
@@ -16,17 +16,17 @@ TAB = {"id": 42, "windowId": 1, "index": 0, "url": "https://example.com/", "titl
 
 
 def connect(host, **kw):
-    return hb.Browser.connect(host.socket_path, connect_timeout=3, **kw)
+    return bl.Browser.connect(host.socket_path, connect_timeout=3, **kw)
 
 
 def test_connect_requires_extension(host):
-    with pytest.raises(hb.BrowserUnavailableError, match="extension"):
-        hb.Browser.connect(host.socket_path, connect_timeout=0.4)
+    with pytest.raises(bl.BrowserUnavailableError, match="extension"):
+        bl.Browser.connect(host.socket_path, connect_timeout=0.4)
 
 
-def test_no_host_running(hb_home):
-    with pytest.raises(hb.BrowserUnavailableError, match="Cannot reach"):
-        hb.Browser.connect(os.path.join(hb_home, "missing.sock"))
+def test_no_host_running(bl_home):
+    with pytest.raises(bl.BrowserUnavailableError, match="Cannot reach"):
+        bl.Browser.connect(os.path.join(bl_home, "missing.sock"))
 
 
 def test_status_and_disconnect(host):
@@ -37,7 +37,7 @@ def test_status_and_disconnect(host):
     assert st["extensionConnected"] is True and st["extensionVersion"] == "test"
     b.disconnect()
     assert not b.connected
-    with pytest.raises(hb.ConnectionError):
+    with pytest.raises(bl.ConnectionError):
         b.status()
 
 
@@ -56,23 +56,23 @@ def test_tabs_list_get_open_close(host):
     assert host.received[-1]["args"]["url"] == "https://example.org"
     b.tabs.close(page)
     assert page.closed
-    with pytest.raises(hb.TabNotFoundError):
+    with pytest.raises(bl.TabNotFoundError):
         page.title()
 
 
 def test_error_codes_map_to_exceptions(host):
     host.ready()
     cases = {
-        "ELEMENT_NOT_FOUND": hb.ElementNotFoundError,
-        "ELEMENT_NOT_VISIBLE": hb.ElementNotVisibleError,
-        "TIMEOUT": hb.TimeoutError,
-        "PERMISSION_DENIED": hb.PermissionDeniedError,
-        "TAB_NOT_FOUND": hb.TabNotFoundError,
-        "EXECUTION_ERROR": hb.ExecutionError,
-        "SOMETHING_NEW": hb.ExecutionError,
+        "ELEMENT_NOT_FOUND": bl.ElementNotFoundError,
+        "ELEMENT_NOT_VISIBLE": bl.ElementNotVisibleError,
+        "TIMEOUT": bl.TimeoutError,
+        "PERMISSION_DENIED": bl.PermissionDeniedError,
+        "TAB_NOT_FOUND": bl.TabNotFoundError,
+        "EXECUTION_ERROR": bl.ExecutionError,
+        "SOMETHING_NEW": bl.ExecutionError,
     }
     b = connect(host)
-    page = b.tabs.get(42) if False else hb.Page(b, 42)
+    page = b.tabs.get(42) if False else bl.Page(b, 42)
     b._pages[42] = page
     for code, cls in cases.items():
         def boom(m, code=code):
@@ -88,7 +88,7 @@ def test_args_are_forwarded_with_chain_and_timeout(host):
     host.ready()
     host.handlers["locator.fill"] = lambda m: {"filled": True}
     b = connect(host)
-    page = hb.Page(b, 7)
+    page = bl.Page(b, 7)
     page.locator("form").locator("input").nth(1).fill("hello", timeout=2)
     sent = host.received[-1]
     assert sent["command"] == "locator.fill"
@@ -102,7 +102,7 @@ def test_request_timeout(host):
     host.handlers["dom.text"] = lambda m: (gate.wait(5), "late")[1]
     b = connect(host)
     t0 = time.monotonic()
-    with pytest.raises(hb.TimeoutError):
+    with pytest.raises(bl.TimeoutError):
         b._request("dom.text", {"tabId": 1}, timeout=0.3)
     assert time.monotonic() - t0 < 2
     gate.set()
@@ -146,7 +146,7 @@ def test_parallel_requests_one_client(host):
 def test_events_reach_page_handlers(host):
     host.ready()
     b = connect(host)
-    page = hb.Page(b, 5)
+    page = bl.Page(b, 5)
     b._pages[5] = page
     got = []
     done = threading.Event()
@@ -168,7 +168,7 @@ def test_page_side_event_subscription(host):
     host.handlers["observer.subscribe"] = lambda m: {"subscribed": m["args"]["events"]}
     host.handlers["observer.unsubscribe"] = lambda m: {"subscribed": []}
     b = connect(host)
-    page = hb.Page(b, 5)
+    page = bl.Page(b, 5)
     b._pages[5] = page
     seen = threading.Event()
     handler = lambda d: seen.set()
@@ -205,7 +205,7 @@ def test_host_rejects_bad_requests(host):
 def test_oversized_request_is_refused(host):
     host.ready()
     b = connect(host)
-    with pytest.raises(hb.ProtocolError) as e:
+    with pytest.raises(bl.ProtocolError) as e:
         b._request("dom.evaluate", {"tabId": 1}, {"expression": "x" * (1100 * 1024)})
     assert e.value.code == "MESSAGE_TOO_LARGE"
     assert b.status()["extensionConnected"]  # connection still usable
@@ -232,15 +232,15 @@ def test_socket_is_private(host):
     assert os.stat(host.home).st_mode & 0o777 == 0o700
 
 
-def test_denied_commands_from_config(hb_home):
+def test_denied_commands_from_config(bl_home):
     import subprocess, sys
     from conftest import ROOT, FakeExtension
-    with open(os.path.join(hb_home, "config.json"), "w") as f:
+    with open(os.path.join(bl_home, "config.json"), "w") as f:
         json.dump({"denied_commands": ["dom.evaluate"]}, f)
-    env = dict(os.environ, HUMANBROWSER_HOME=hb_home, HUMANBROWSER_DEV="1")
+    env = dict(os.environ, BROWSERLY_HOME=bl_home, BROWSERLY_DEV="1")
     proc = subprocess.Popen([sys.executable, str(ROOT / "native-host" / "host.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
     try:
-        sock = os.path.join(hb_home, "host.sock")
+        sock = os.path.join(bl_home, "host.sock")
         for _ in range(100):
             if os.path.exists(sock):
                 break
@@ -248,8 +248,8 @@ def test_denied_commands_from_config(hb_home):
         ext = FakeExtension(proc)
         ext.handlers["dom.evaluate"] = lambda m: 1
         ext.ready()
-        b = hb.Browser.connect(sock, connect_timeout=3)
-        with pytest.raises(hb.PermissionDeniedError, match="disabled by host"):
+        b = bl.Browser.connect(sock, connect_timeout=3)
+        with pytest.raises(bl.PermissionDeniedError, match="disabled by host"):
             b._request("dom.evaluate", {"tabId": 1}, {"expression": "1"})
         assert not ext.received
     finally:
@@ -268,13 +268,13 @@ def test_extension_disconnect_fails_inflight_and_removes_socket(host):
     time.sleep(0.2)
     host.proc.stdin.close()  # Chrome goes away
     t.join(5)
-    assert isinstance(err[0], (hb.BrowserUnavailableError, hb.ConnectionError))
+    assert isinstance(err[0], (bl.BrowserUnavailableError, bl.ConnectionError))
     host.proc.wait(timeout=5)
     assert not os.path.exists(host.socket_path)
     gate.set()
 
 
-def test_old_host_does_not_delete_new_hosts_socket(host, hb_home):
+def test_old_host_does_not_delete_new_hosts_socket(host, bl_home):
     """When the extension reconnects, a new host takes over the socket path before the old one exits."""
     host.ready()
     os.unlink(host.socket_path)

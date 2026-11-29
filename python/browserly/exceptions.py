@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 
-class HumanBrowserError(Exception):
+class BrowserlyError(Exception):
     code = "ERROR"
 
     def __init__(self, message: str = "", code: str | None = None):
@@ -13,47 +13,47 @@ class HumanBrowserError(Exception):
             self.code = code
 
 
-class ConnectionError(HumanBrowserError):  # noqa: A001 - name mandated by the design
+class ConnectionError(BrowserlyError):  # noqa: A001 - name mandated by the design
     code = "CONNECTION_ERROR"
 
 
-class BrowserUnavailableError(HumanBrowserError):
+class BrowserUnavailableError(BrowserlyError):
     code = "BROWSER_UNAVAILABLE"
 
 
-class TabNotFoundError(HumanBrowserError):
+class TabNotFoundError(BrowserlyError):
     code = "TAB_NOT_FOUND"
 
 
-class NavigationError(HumanBrowserError):
+class NavigationError(BrowserlyError):
     code = "NAVIGATION_ERROR"
 
 
-class ElementNotFoundError(HumanBrowserError):
+class ElementNotFoundError(BrowserlyError):
     code = "ELEMENT_NOT_FOUND"
 
 
-class ElementNotVisibleError(HumanBrowserError):
+class ElementNotVisibleError(BrowserlyError):
     code = "ELEMENT_NOT_VISIBLE"
 
 
-class TimeoutError(HumanBrowserError):  # noqa: A001
+class TimeoutError(BrowserlyError):  # noqa: A001
     code = "TIMEOUT"
 
 
-class PermissionDeniedError(HumanBrowserError):
+class PermissionDeniedError(BrowserlyError):
     code = "PERMISSION_DENIED"
 
 
-class ProtocolError(HumanBrowserError):
+class ProtocolError(BrowserlyError):
     code = "PROTOCOL_ERROR"
 
 
-class ExecutionError(HumanBrowserError):
+class ExecutionError(BrowserlyError):
     code = "EXECUTION_ERROR"
 
 
-_BY_CODE: dict[str, type[HumanBrowserError]] = {
+_BY_CODE: dict[str, type[BrowserlyError]] = {
     "BROWSER_UNAVAILABLE": BrowserUnavailableError,
     "TAB_NOT_FOUND": TabNotFoundError,
     "NAVIGATION_ERROR": NavigationError,
@@ -68,7 +68,7 @@ _BY_CODE: dict[str, type[HumanBrowserError]] = {
 }
 
 
-def from_response(error: dict) -> HumanBrowserError:
+def from_response(error: dict) -> BrowserlyError:
     code = str(error.get("code") or "EXECUTION_ERROR")
     cls = _BY_CODE.get(code, ExecutionError)
     return cls(str(error.get("message") or code), code=code)

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 class Browser:
-    """Connection to the user's running Chrome (through the HumanBrowser extension)."""
+    """Connection to the user's running Chrome (through the Browserly extension)."""
 
     def __init__(self, transport: Transport):
         self._transport = transport
@@ -53,6 +53,10 @@ class Browser:
 
     def status(self) -> dict[str, Any]:
         return self._transport.request("browser.status")
+
+    def reload_extension(self) -> None:
+        """Reload the extension so it picks up new code. The connection drops; reconnect with ``Browser.connect()``."""
+        self._transport.request("extension.reload", timeout=10)
 
     def disconnect(self) -> None:
         self._transport.close()

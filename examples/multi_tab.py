@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 
-from humanbrowser import Browser
+from browserly import Browser
 
 URLS = ["https://example.com", "https://example.org", "https://example.net"]
 

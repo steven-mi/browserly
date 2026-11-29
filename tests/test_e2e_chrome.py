@@ -2,7 +2,7 @@
 
 Runs a throwaway Chrome for Testing / Chromium profile (never your own browser). The native-messaging manifest
 is installed into that profile only. Skipped when no suitable Chromium binary is available
-(set HUMANBROWSER_TEST_CHROME to a Chromium/Chrome-for-Testing binary).
+(set BROWSERLY_TEST_CHROME to a Chromium/Chrome-for-Testing binary).
 """
 
 from __future__ import annotations
@@ -23,14 +23,14 @@ from pathlib import Path
 
 import pytest
 
-import humanbrowser as hb
+import browserly as bl
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "engine" / "fixtures"
 
 
 def find_chromium() -> str | None:
-    cands = [os.environ.get("HUMANBROWSER_TEST_CHROME")]
+    cands = [os.environ.get("BROWSERLY_TEST_CHROME")]
     cands += glob.glob(os.path.expanduser("~/Library/Caches/ms-playwright/chromium-*/chrome-mac*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"))
     cands += glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium-*/chrome-linux/chrome"))
     cands += ["/usr/bin/chromium", "/usr/bin/chromium-browser"]
@@ -40,7 +40,7 @@ def find_chromium() -> str | None:
 CHROMIUM = find_chromium()
 pytestmark = [
     pytest.mark.browser,
-    pytest.mark.skipif(CHROMIUM is None or shutil.which("node") is None, reason="needs Chromium (HUMANBROWSER_TEST_CHROME) and node"),
+    pytest.mark.skipif(CHROMIUM is None or shutil.which("node") is None, reason="needs Chromium (BROWSERLY_TEST_CHROME) and node"),
 ]
 
 
@@ -57,7 +57,7 @@ class Env:
 @pytest.fixture(scope="module")
 def env():
     e = Env()
-    base = Path(tempfile.mkdtemp(prefix="hbe", dir="/tmp"))
+    base = Path(tempfile.mkdtemp(prefix="ble2e", dir="/tmp"))
     e.base = base
     home = base / "home"
     profile = base / "profile"
@@ -71,7 +71,7 @@ def env():
 
     # Native messaging manifest goes into the throwaway profile only.
     nm_dir = profile / "NativeMessagingHosts"
-    sub_env = dict(os.environ, HUMANBROWSER_HOME=str(home))
+    sub_env = dict(os.environ, BROWSERLY_HOME=str(home))
     subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "install.py"), "--manifest-dir", str(nm_dir)],
         env=sub_env, check=True, capture_output=True,
@@ -124,13 +124,13 @@ def env():
 
 @pytest.fixture
 def browser(env):
-    b = hb.Browser.connect(env.socket, connect_timeout=20)
+    b = bl.Browser.connect(env.socket, connect_timeout=20)
     yield b
     for p in list(b.tabs.list()):
         if p.url.startswith("http://127.0.0.1"):
             try:
                 p.close()
-            except hb.HumanBrowserError:
+            except bl.BrowserlyError:
                 pass
     b.disconnect()
 
@@ -167,7 +167,7 @@ def test_tab_lifecycle_and_navigation(browser, env):
 
     page.close()
     assert page.closed
-    with pytest.raises(hb.TabNotFoundError):
+    with pytest.raises(bl.TabNotFoundError):
         page.title()
     dup.close()
 
@@ -175,10 +175,10 @@ def test_tab_lifecycle_and_navigation(browser, env):
 def test_unsafe_urls_refused(browser, env):
     page = browser.tabs.open(f"{env.url}/form.html")
     for url in ["javascript:alert(1)", "data:text/html,hi", "chrome://settings", "ftp://x/"]:
-        with pytest.raises(hb.HumanBrowserError) as e:
+        with pytest.raises(bl.BrowserlyError) as e:
             page.goto(url)
         assert e.value.code == "INVALID_ARGUMENT", url
-    with pytest.raises(hb.HumanBrowserError):
+    with pytest.raises(bl.BrowserlyError):
         browser.tabs.open("javascript:alert(1)")
 
 
@@ -203,21 +203,21 @@ def test_forms_and_locators_through_the_whole_stack(browser, env):
     info = page.query("li.row")
     assert info["count"] == 3 and info["elements"][0]["text"] == "alpha"
 
-    with pytest.raises(hb.ElementNotFoundError):
+    with pytest.raises(bl.ElementNotFoundError):
         page.locator("#nope").click(timeout=0.3)
-    with pytest.raises(hb.ElementNotVisibleError):
+    with pytest.raises(bl.ElementNotVisibleError):
         page.locator("#hid").click(timeout=0.3)
-    with pytest.raises(hb.ElementNotVisibleError, match="covered"):
+    with pytest.raises(bl.ElementNotVisibleError, match="covered"):
         page.locator("#covered").click(timeout=0.3)
-    with pytest.raises(hb.TimeoutError):
+    with pytest.raises(bl.TimeoutError):
         page.wait_for_selector("#never", timeout=0.3)
 
 
 def test_evaluate_is_permission_gated(browser, env):
     page = browser.tabs.open(f"{env.url}/form.html")
-    with pytest.raises(hb.PermissionDeniedError, match="evaluate"):
+    with pytest.raises(bl.PermissionDeniedError, match="evaluate"):
         page.evaluate("1+1")
-    with pytest.raises(hb.PermissionDeniedError):
+    with pytest.raises(bl.PermissionDeniedError):
         page.wait_for_function("true")
     try:
         r = env.sw_eval("chrome.storage.local.set({permissions: {evaluate: true}}).then(() => true)")
@@ -226,11 +226,11 @@ def test_evaluate_is_permission_gated(browser, env):
         assert page.evaluate("1+1") == 2
         assert page.evaluate("document.title") == "Form fixture"
         assert page.evaluate("Promise.resolve({a: [1, 2]})") == {"a": [1, 2]}
-        with pytest.raises(hb.ExecutionError, match="ReferenceError"):
+        with pytest.raises(bl.ExecutionError, match="ReferenceError"):
             page.evaluate("nope.nope")
         page.evaluate("setTimeout(() => document.body.dataset.ready = '1', 300)")
         assert page.wait_for_function("document.body.dataset.ready === '1'", timeout=5) is True
-        with pytest.raises(hb.TimeoutError):
+        with pytest.raises(bl.TimeoutError):
             page.wait_for_function("false", timeout=0.4)
     finally:
         env.sw_eval("chrome.storage.local.set({permissions: {evaluate: false}}).then(() => true)")
@@ -285,7 +285,7 @@ def test_events_and_external_close(browser, env):
         time.sleep(0.1)
     assert changes, "no content_changed events (observer should survive navigation)"
 
-    other = hb.Browser.connect(env.socket)  # a second SDK process closes the tab
+    other = bl.Browser.connect(env.socket)  # a second SDK process closes the tab
     other.tabs.get(page.tab_id).close()
     deadline = time.time() + 5
     while not page.closed and time.time() < deadline:
@@ -321,7 +321,7 @@ def test_same_tab_commands_are_serialised(browser, env):
     done: dict[str, float] = {}
 
     def blocked():
-        with pytest.raises(hb.TimeoutError):
+        with pytest.raises(bl.TimeoutError):
             a.wait_for_selector("#never", timeout=1.5)  # holds tab A's queue for ~1.5s
         done["wait"] = time.monotonic()
 
@@ -359,7 +359,28 @@ def test_screenshot(browser, env, tmp_path):
 def test_pages_the_extension_may_not_touch(browser, env):
     blank = browser.tabs.open("about:blank")
     try:
-        with pytest.raises(hb.PermissionDeniedError):
+        with pytest.raises(bl.PermissionDeniedError):
             blank.text()
     finally:
         blank.close()
+
+
+def test_extension_reload_restarts_the_host(env):
+    """What scripts/update.py relies on: extension.reload -> new service worker -> new host process."""
+    own = bl.Browser.connect(env.socket, connect_timeout=20)
+    before = own.status()["hostPid"]
+    own.reload_extension()
+    own.disconnect()
+    deadline = time.time() + 30
+    after = None
+    while time.time() < deadline:
+        time.sleep(0.5)
+        try:
+            b = bl.Browser.connect(env.socket, connect_timeout=3)
+            after = b.status()["hostPid"]
+            b.disconnect()
+            if after != before:
+                break
+        except bl.BrowserUnavailableError:
+            continue
+    assert after is not None and after != before, "extension did not come back with a new host"

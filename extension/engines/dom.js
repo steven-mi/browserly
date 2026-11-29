@@ -1,21 +1,21 @@
-// HumanBrowser page engine: shared helpers + DOM read commands.
-// Injected into pages as a plain script (isolated world). All engines share window.__hb.
+// Browserly page engine: shared helpers + DOM read commands.
+// Injected into pages as a plain script (isolated world). All engines share window.__browserly.
 (() => {
-  const hb = (window.__hb = window.__hb || {});
-  if (hb.ready) return;
-  hb.commands = {};
+  const bl = (window.__browserly = window.__browserly || {});
+  if (bl.ready) return;
+  bl.commands = {};
 
-  class HBError extends Error {
+  class BrowserlyError extends Error {
     constructor(code, message) {
       super(message);
       this.code = code;
     }
   }
-  hb.HBError = HBError;
+  bl.BrowserlyError = BrowserlyError;
 
-  hb.norm = (s) => (s || "").replace(/\s+/g, " ").trim();
-  hb.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  hb.nextFrame = () =>
+  bl.norm = (s) => (s || "").replace(/\s+/g, " ").trim();
+  bl.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  bl.nextFrame = () =>
     new Promise((r) => {
       let done = false;
       const fin = () => !done && ((done = true), r());
@@ -23,7 +23,7 @@
       setTimeout(fin, 50); // rAF is paused in background tabs
     });
 
-  hb.isVisible = (el) => {
+  bl.isVisible = (el) => {
     if (!el || !el.isConnected) return false;
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || cs.visibility === "collapse" || cs.display === "none") return false;
@@ -34,7 +34,7 @@
   };
 
   // Polls `pred` on DOM mutations and on a timer. Resolves with pred's truthy value.
-  hb.waitUntil = (pred, timeout, what) =>
+  bl.waitUntil = (pred, timeout, what) =>
     new Promise((resolve, reject) => {
       let finished = false;
       let mo = null;
@@ -62,12 +62,12 @@
       mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
       tick = setInterval(check, 100);
       timer = setTimeout(
-        () => finish(new HBError("TIMEOUT", `Timed out after ${timeout}ms waiting for ${what || "condition"}`)),
+        () => finish(new BrowserlyError("TIMEOUT", `Timed out after ${timeout}ms waiting for ${what || "condition"}`)),
         timeout
       );
     });
 
-  hb.cssPath = (el) => {
+  bl.cssPath = (el) => {
     if (!(el instanceof Element)) return "";
     if (el.id && document.querySelectorAll(`#${CSS.escape(el.id)}`).length === 1) return `#${CSS.escape(el.id)}`;
     const parts = [];
@@ -96,19 +96,19 @@
     return {
       tag: el.tagName.toLowerCase(),
       id: el.id || null,
-      text: hb.norm(el.innerText ?? el.textContent).slice(0, 500),
+      text: bl.norm(el.innerText ?? el.textContent).slice(0, 500),
       attributes: attrs,
       rect: { x: r.x, y: r.y, width: r.width, height: r.height },
-      visible: hb.isVisible(el),
-      path: hb.cssPath(el),
+      visible: bl.isVisible(el),
+      path: bl.cssPath(el),
     };
   };
-  hb.describe = describe;
+  bl.describe = describe;
 
-  hb.commands["dom.text"] = async () => (document.body ? document.body.innerText : "");
-  hb.commands["dom.html"] = async () => document.documentElement.outerHTML;
-  hb.commands["dom.query"] = async (a) => {
-    const els = hb.locator.resolveAll(a.chain);
+  bl.commands["dom.text"] = async () => (document.body ? document.body.innerText : "");
+  bl.commands["dom.html"] = async () => document.documentElement.outerHTML;
+  bl.commands["dom.query"] = async (a) => {
+    const els = bl.locator.resolveAll(a.chain);
     const limit = a.limit ?? 100;
     return { count: els.length, elements: els.slice(0, limit).map(describe) };
   };

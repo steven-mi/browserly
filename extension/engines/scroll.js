@@ -1,9 +1,9 @@
-// HumanBrowser page engine: scrolling, container discovery, infinite-scroll collection.
+// Browserly page engine: scrolling, container discovery, infinite-scroll collection.
 (() => {
-  const hb = window.__hb;
-  if (hb.ready) return;
-  const { HBError, norm } = hb;
-  const C = hb.commands;
+  const bl = window.__browserly;
+  if (bl.ready) return;
+  const { BrowserlyError, norm } = bl;
+  const C = bl.commands;
 
   // ---- scroller abstraction ----------------------------------------------
 
@@ -79,12 +79,12 @@
       if (el.clientHeight < 50 || el.clientWidth < 50) continue;
       const axes = scrollableAxes(el);
       if (!axes.x && !axes.y) continue;
-      if (!hb.isVisible(el)) continue;
+      if (!bl.isVisible(el)) continue;
       out.push({
         el,
         area: el.clientWidth * el.clientHeight,
         info: {
-          path: hb.cssPath(el),
+          path: bl.cssPath(el),
           tag: el.tagName.toLowerCase(),
           id: el.id || null,
           className: typeof el.className === "string" ? el.className : null,
@@ -114,8 +114,8 @@
   // Window if it scrolls meaningfully; otherwise the biggest scrollable container; otherwise window.
   const pickScroller = (a) => {
     if (a.chain && a.chain.length) {
-      const els = hb.locator.resolveAll(a.chain);
-      if (!els.length) throw new HBError("ELEMENT_NOT_FOUND", `Scroll container not found: ${a.chain.map((s) => s.sel).join(" >> ")}`);
+      const els = bl.locator.resolveAll(a.chain);
+      if (!els.length) throw new BrowserlyError("ELEMENT_NOT_FOUND", `Scroll container not found: ${a.chain.map((s) => s.sel).join(" >> ")}`);
       return elementScroller(els[0]);
     }
     const w = windowScroller();
@@ -126,7 +126,7 @@
     return best ? elementScroller(best.el) : w;
   };
 
-  hb.scroll = { windowScroller, elementScroller, nearestScrollable, findContainers, pickScroller };
+  bl.scroll = { windowScroller, elementScroller, nearestScrollable, findContainers, pickScroller };
 
   // Resolves once the DOM has been quiet for `quietMs` (or `maxMs` elapsed). Reports added elements.
   const settle = (quietMs, maxMs) =>
@@ -161,7 +161,7 @@
     const m = scroller.metrics();
     return {
       success: true,
-      container: scroller.kind === "window" ? "window" : hb.cssPath(scroller.el),
+      container: scroller.kind === "window" ? "window" : bl.cssPath(scroller.el),
       ...m,
       ...extra,
     };
@@ -179,7 +179,7 @@
     const amount = a.amount ?? Math.round((horizontal ? before.viewportWidth : before.viewportHeight) * 0.8);
     const sign = a.direction === "up" || a.direction === "left" ? -1 : 1;
     if (!["up", "down", "left", "right"].includes(a.direction))
-      throw new HBError("INVALID_ARGUMENT", `Unknown direction: ${a.direction}`);
+      throw new BrowserlyError("INVALID_ARGUMENT", `Unknown direction: ${a.direction}`);
     scroller.by(horizontal ? sign * amount : 0, horizontal ? 0 : sign * amount);
     const s = await settle(a.quiet_ms ?? 100, a.wait_ms ?? 1000);
     const after = scroller.metrics();
@@ -203,7 +203,7 @@
     else if (pos === "left") scroller.to(0, null);
     else if (pos === "right") scroller.to(m.scrollWidth, null);
     else if (pos && typeof pos === "object") scroller.to(pos.x ?? null, pos.y ?? null);
-    else throw new HBError("INVALID_ARGUMENT", `Unknown scroll position: ${JSON.stringify(pos)}`);
+    else throw new BrowserlyError("INVALID_ARGUMENT", `Unknown scroll position: ${JSON.stringify(pos)}`);
     const s = await settle(a.quiet_ms ?? 100, a.wait_ms ?? 1000);
     const after = scroller.metrics();
     return result(scroller, {
@@ -213,11 +213,11 @@
   };
 
   C["scroll.into_view"] = async (a) => {
-    const els = hb.locator.resolveAll(a.chain);
-    if (!els.length) throw new HBError("ELEMENT_NOT_FOUND", `Element not found: ${a.chain.map((s) => s.sel).join(" >> ")}`);
+    const els = bl.locator.resolveAll(a.chain);
+    if (!els.length) throw new BrowserlyError("ELEMENT_NOT_FOUND", `Element not found: ${a.chain.map((s) => s.sel).join(" >> ")}`);
     els[0].scrollIntoView({ block: a.block || "center", inline: "nearest", behavior: "instant" });
-    await hb.nextFrame();
-    return result(windowScroller(), { scrolledTo: hb.cssPath(els[0]) });
+    await bl.nextFrame();
+    return result(windowScroller(), { scrolledTo: bl.cssPath(els[0]) });
   };
 
   // ---- infinite scroll / lazy loading ----------------------------------------
@@ -240,7 +240,7 @@
       for (const at of el.attributes) o.attrs[at.name] = at.value;
     }
     if (fields.includes("html")) o.html = el.outerHTML;
-    if (fields.includes("path")) o.path = hb.cssPath(el);
+    if (fields.includes("path")) o.path = bl.cssPath(el);
     return o;
   };
 
@@ -274,7 +274,7 @@
 
     const harvest = () => {
       let n = 0;
-      for (const el of hb.locator.resolveAll(a.chain)) {
+      for (const el of bl.locator.resolveAll(a.chain)) {
         const k = keyOf(el);
         if (seen.has(k)) continue;
         seen.add(k);
@@ -320,7 +320,7 @@
       if (n === 0 && after.atBottom) {
         // Nudge up and back down to re-trigger IntersectionObserver sentinels, then wait longer for late content.
         scroller.by(0, -Math.round(after.viewportHeight * 0.3));
-        await hb.nextFrame();
+        await bl.nextFrame();
         scroller.to(null, scroller.metrics().scrollHeight);
         await settle(quiet * 2, maxWait);
         n = harvest();
@@ -355,7 +355,7 @@
   };
 
   C["scroll.until_loaded"] = async (a) => {
-    if (!a.min_count) throw new HBError("INVALID_ARGUMENT", "min_count is required");
+    if (!a.min_count) throw new BrowserlyError("INVALID_ARGUMENT", "min_count is required");
     const r = await scrollLoop({ ...a, count_only: true }, { minCount: a.min_count });
     delete r.items;
     return { success: r.reached, ...r };

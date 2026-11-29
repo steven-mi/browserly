@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install (or remove) the HumanBrowser native messaging host manifest for Chromium-based browsers.
+"""Install (or remove) the Browserly native messaging host manifest for Chromium-based browsers.
 
     python3 scripts/install.py                 # all detected browsers
     python3 scripts/install.py --browser chrome
@@ -20,9 +20,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HOST_NAME = "com.humanbrowser.host"
+HOST_NAME = "com.browserly.host"
 DEFAULT_EXTENSION_ID = "kolnbghimjimjdckimcjklcpohocbajd"
-HOME = Path(os.environ.get("HUMANBROWSER_HOME") or Path.home() / ".humanbrowser")
+HOME = Path(os.environ.get("BROWSERLY_HOME") or Path.home() / ".browserly")
 
 if sys.platform == "darwin":
     _base = Path.home() / "Library" / "Application Support"
@@ -48,7 +48,7 @@ def write_launcher(python: str) -> Path:
     """Chrome starts the host with a minimal environment, so use a launcher that pins the interpreter."""
     HOME.mkdir(parents=True, exist_ok=True)
     os.chmod(HOME, 0o700)
-    launcher = HOME / "humanbrowser-host"
+    launcher = HOME / "browserly-host"
     host = ROOT / "native-host" / "host.py"
     launcher.write_text(f"#!/bin/sh\nexec {shlex.quote(python)} {shlex.quote(str(host))} \"$@\"\n")
     launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR)
@@ -58,7 +58,7 @@ def write_launcher(python: str) -> Path:
 def manifest_for(launcher: Path, extension_ids: list[str]) -> dict:
     return {
         "name": HOST_NAME,
-        "description": "HumanBrowser native messaging host",
+        "description": "Browserly native messaging host",
         "path": str(launcher),
         "type": "stdio",
         "allowed_origins": [f"chrome-extension://{i}/" for i in extension_ids],

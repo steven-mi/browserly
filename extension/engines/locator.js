@@ -1,9 +1,9 @@
-// HumanBrowser page engine: locator resolution and element actions.
+// Browserly page engine: locator resolution and element actions.
 // Elements are always re-resolved from the selector chain at execution time (no stale references).
 (() => {
-  const hb = window.__hb;
-  if (hb.ready) return;
-  const { HBError, norm } = hb;
+  const bl = window.__browserly;
+  if (bl.ready) return;
+  const { BrowserlyError, norm } = bl;
   const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "META", "LINK", "TITLE"]);
 
   // ---- selector engines -------------------------------------------------
@@ -116,7 +116,7 @@
 
   const matchRole = (root, body) => {
     const m = body.match(/^([\w-]+)\s*(?:\[\s*name\s*=\s*(?:"([^"]*)"|'([^']*)')\s*\])?$/);
-    if (!m) throw new HBError("INVALID_SELECTOR", `Invalid role selector: role=${body}`);
+    if (!m) throw new BrowserlyError("INVALID_SELECTOR", `Invalid role selector: role=${body}`);
     const role = m[1].toLowerCase();
     const name = (m[2] ?? m[3] ?? null);
     const needle = name === null ? null : norm(name).toLowerCase();
@@ -132,7 +132,7 @@
     try {
       snap = document.evaluate(expr, root, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
     } catch (e) {
-      throw new HBError("INVALID_SELECTOR", `Invalid XPath: ${body}`);
+      throw new BrowserlyError("INVALID_SELECTOR", `Invalid XPath: ${body}`);
     }
     const out = [];
     for (let i = 0; i < snap.snapshotLength; i++) {
@@ -158,7 +158,7 @@
         try {
           return Array.from(root.querySelectorAll(body));
         } catch (e) {
-          throw new HBError("INVALID_SELECTOR", `Invalid CSS selector: ${body}`);
+          throw new BrowserlyError("INVALID_SELECTOR", `Invalid CSS selector: ${body}`);
         }
       case "xpath":
         return matchXPath(root, body);
@@ -195,7 +195,7 @@
     return current;
   };
 
-  hb.locator = { resolveAll, roleOf, accessibleName };
+  bl.locator = { resolveAll, roleOf, accessibleName };
 
   // ---- element picking & actionability ---------------------------------
 
@@ -206,12 +206,12 @@
     let el = null;
     let reason = "not found";
     try {
-      await hb.waitUntil(
+      await bl.waitUntil(
         () => {
           const els = resolveAll(a.chain);
           if (!els.length) return (reason = "not found"), false;
           el = els[0];
-          if (needVisible && !hb.isVisible(el)) return (reason = "not visible"), false;
+          if (needVisible && !bl.isVisible(el)) return (reason = "not visible"), false;
           return true;
         },
         timeout,
@@ -220,8 +220,8 @@
     } catch (e) {
       if (e.code !== "TIMEOUT") throw e;
       if (reason === "not found")
-        throw new HBError("ELEMENT_NOT_FOUND", `Element not found: ${describeChain(a.chain)} (waited ${timeout}ms)`);
-      throw new HBError("ELEMENT_NOT_VISIBLE", `Element not visible: ${describeChain(a.chain)} (waited ${timeout}ms)`);
+        throw new BrowserlyError("ELEMENT_NOT_FOUND", `Element not found: ${describeChain(a.chain)} (waited ${timeout}ms)`);
+      throw new BrowserlyError("ELEMENT_NOT_VISIBLE", `Element not visible: ${describeChain(a.chain)} (waited ${timeout}ms)`);
     }
     return el;
   };
@@ -236,9 +236,9 @@
     let blocker = null;
     let pos = null;
     try {
-      await hb.waitUntil(
+      await bl.waitUntil(
         () => {
-          if (!el.isConnected) throw new HBError("ELEMENT_NOT_FOUND", "Element was removed from the page");
+          if (!el.isConnected) throw new BrowserlyError("ELEMENT_NOT_FOUND", "Element was removed from the page");
           el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
           pos = centre(el);
           const top = document.elementFromPoint(pos.x, pos.y);
@@ -252,7 +252,7 @@
     } catch (e) {
       if (e.code !== "TIMEOUT") throw e;
       const what = blocker ? `<${blocker.tagName.toLowerCase()}${blocker.id ? "#" + blocker.id : ""}>` : "another element";
-      throw new HBError("ELEMENT_NOT_VISIBLE", `Element ${describeChain(a.chain)} is covered by ${what}`);
+      throw new BrowserlyError("ELEMENT_NOT_VISIBLE", `Element ${describeChain(a.chain)} is covered by ${what}`);
     }
     return { el, ...pos };
   };
@@ -273,7 +273,7 @@
     el.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertText", data: value }));
   };
 
-  hb.fillElement = (el, text) => {
+  bl.fillElement = (el, text) => {
     el.focus();
     if (el.isContentEditable) {
       const sel = getSelection();
@@ -283,7 +283,7 @@
       return;
     }
     if (!isTextInput(el) && !(el instanceof HTMLInputElement)) {
-      throw new HBError("INVALID_ELEMENT", `Cannot fill <${el.tagName.toLowerCase()}>; use select() for <select>`);
+      throw new BrowserlyError("INVALID_ELEMENT", `Cannot fill <${el.tagName.toLowerCase()}>; use select() for <select>`);
     }
     // execCommand produces real beforeinput/input events, which frameworks like React rely on.
     try {
@@ -301,17 +301,17 @@
 
   // ---- commands ---------------------------------------------------------
 
-  const C = hb.commands;
+  const C = bl.commands;
 
   C["locator.click"] = async (a) => {
     const { el, x, y } = await actionable(a);
-    await hb.mouse.clickAt(el, x, y, { button: a.button || "left", clicks: a.clicks || 1 });
+    await bl.mouse.clickAt(el, x, y, { button: a.button || "left", clicks: a.clicks || 1 });
     return { clicked: true };
   };
   C["locator.dblclick"] = async (a) => C["locator.click"]({ ...a, clicks: 2 });
   C["locator.hover"] = async (a) => {
     const { el, x, y } = await actionable(a);
-    hb.mouse.moveTo(x, y, el);
+    bl.mouse.moveTo(x, y, el);
     return { hovered: true };
   };
   C["locator.focus"] = async (a) => {
@@ -321,26 +321,26 @@
   };
   C["locator.fill"] = async (a) => {
     const el = await pick(a, true);
-    hb.fillElement(el, String(a.text ?? ""));
+    bl.fillElement(el, String(a.text ?? ""));
     return { filled: true };
   };
   C["locator.clear"] = async (a) => C["locator.fill"]({ ...a, text: "" });
   C["locator.type"] = async (a) => {
     const el = await pick(a, true);
     el.focus();
-    await hb.keyboard.type(String(a.text ?? ""), a.delay || 0);
+    await bl.keyboard.type(String(a.text ?? ""), a.delay || 0);
     return { typed: true };
   };
   C["locator.press"] = async (a) => {
     const el = await pick(a, true);
     el.focus();
-    await hb.keyboard.press(a.key, el);
+    await bl.keyboard.press(a.key, el);
     return { pressed: true };
   };
   C["locator.select"] = async (a) => {
     const el = await pick(a, true);
     if (!(el instanceof HTMLSelectElement))
-      throw new HBError("INVALID_ELEMENT", `Element is <${el.tagName.toLowerCase()}>, not <select>`);
+      throw new BrowserlyError("INVALID_ELEMENT", `Element is <${el.tagName.toLowerCase()}>, not <select>`);
     const wanted = Array.isArray(a.values) ? a.values : [a.values];
     const opts = Array.from(el.options);
     const chosen = [];
@@ -353,10 +353,10 @@
       } else {
         o = opts.find((x) => x.value === String(w)) || opts.find((x) => norm(x.label) === norm(String(w)));
       }
-      if (!o) throw new HBError("ELEMENT_NOT_FOUND", `No <option> matches ${JSON.stringify(w)}`);
+      if (!o) throw new BrowserlyError("ELEMENT_NOT_FOUND", `No <option> matches ${JSON.stringify(w)}`);
       chosen.push(o);
     }
-    if (!el.multiple && chosen.length > 1) throw new HBError("INVALID_ARGUMENT", "Multiple values for a single <select>");
+    if (!el.multiple && chosen.length > 1) throw new BrowserlyError("INVALID_ARGUMENT", "Multiple values for a single <select>");
     for (const o of opts) o.selected = chosen.includes(o);
     el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
@@ -365,7 +365,7 @@
   const setChecked = async (a, want) => {
     const el = await pick(a, true);
     if (!(el instanceof HTMLInputElement) || !["checkbox", "radio"].includes(el.type))
-      throw new HBError("INVALID_ELEMENT", "Element is not a checkbox or radio button");
+      throw new BrowserlyError("INVALID_ELEMENT", "Element is not a checkbox or radio button");
     if (el.checked !== want) await C["locator.click"](a);
     return { checked: el.checked };
   };
@@ -390,7 +390,7 @@
   C["locator.exists"] = async (a) => resolveAll(a.chain).length > 0;
   C["locator.is_visible"] = async (a) => {
     const els = resolveAll(a.chain);
-    return els.length > 0 && hb.isVisible(els[0]);
+    return els.length > 0 && bl.isVisible(els[0]);
   };
   C["locator.all_texts"] = async (a) => resolveAll(a.chain).map(textOf);
   C["locator.bounding_box"] = async (a) => {
@@ -410,15 +410,15 @@
       detached: () => resolveAll(a.chain).length === 0,
       visible: () => {
         const e = resolveAll(a.chain);
-        return e.length > 0 && hb.isVisible(e[0]);
+        return e.length > 0 && bl.isVisible(e[0]);
       },
       hidden: () => {
         const e = resolveAll(a.chain);
-        return e.length === 0 || !hb.isVisible(e[0]);
+        return e.length === 0 || !bl.isVisible(e[0]);
       },
     };
-    if (!preds[state]) throw new HBError("INVALID_ARGUMENT", `Unknown state: ${state}`);
-    await hb.waitUntil(preds[state], timeout, `${describeChain(a.chain)} to be ${state}`);
+    if (!preds[state]) throw new BrowserlyError("INVALID_ARGUMENT", `Unknown state: ${state}`);
+    await bl.waitUntil(preds[state], timeout, `${describeChain(a.chain)} to be ${state}`);
     return { state, count: resolveAll(a.chain).length };
   };
 })();

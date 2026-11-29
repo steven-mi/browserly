@@ -1,6 +1,6 @@
 """Fill and submit a form with locators, selects and keyboard input."""
 
-from humanbrowser import Browser
+from browserly import Browser
 
 with Browser.connect() as browser:
     page = browser.tabs.open("https://example.com/signup")

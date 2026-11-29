@@ -1,8 +1,8 @@
-// HumanBrowser page engine: synthetic keyboard input (DOM events + emulated default actions).
+// Browserly page engine: synthetic keyboard input (DOM events + emulated default actions).
 (() => {
-  const hb = window.__hb;
-  if (hb.ready) return;
-  const { HBError } = hb;
+  const bl = window.__browserly;
+  if (bl.ready) return;
+  const { BrowserlyError } = bl;
 
   const NAMED = {
     Enter: { code: "Enter", keyCode: 13 },
@@ -30,13 +30,13 @@
     const key0 = parts.pop();
     const mods = {};
     for (const p of parts) {
-      if (!(p in MODS)) throw new HBError("INVALID_ARGUMENT", `Unknown modifier "${p}" in "${combo}"`);
+      if (!(p in MODS)) throw new BrowserlyError("INVALID_ARGUMENT", `Unknown modifier "${p}" in "${combo}"`);
       mods[MODS[p]] = true;
     }
     const key = ALIASES[key0] ?? key0;
     let info = NAMED[key];
     if (!info) {
-      if (key.length !== 1) throw new HBError("INVALID_ARGUMENT", `Unknown key "${key0}"`);
+      if (key.length !== 1) throw new BrowserlyError("INVALID_ARGUMENT", `Unknown key "${key0}"`);
       const up = key.toUpperCase();
       const code = /[a-z]/i.test(key) ? `Key${up}` : /\d/.test(key) ? `Digit${key}` : "";
       info = { code, keyCode: up.charCodeAt(0) };
@@ -69,7 +69,7 @@
     'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[contenteditable=""],[contenteditable="true"]';
 
   const moveFocus = (from, backwards) => {
-    const list = Array.from(document.querySelectorAll(FOCUSABLE)).filter(hb.isVisible);
+    const list = Array.from(document.querySelectorAll(FOCUSABLE)).filter(bl.isVisible);
     if (!list.length) return;
     const i = list.indexOf(from);
     const next = backwards ? list[(i <= 0 ? list.length : i) - 1] : list[(i + 1) % list.length];
@@ -138,13 +138,13 @@
   const type = async (text, delay = 0) => {
     for (const ch of text) {
       await press(ch === "\n" ? "Enter" : ch);
-      if (delay > 0) await hb.sleep(delay);
+      if (delay > 0) await bl.sleep(delay);
     }
   };
 
-  hb.keyboard = { press, type };
+  bl.keyboard = { press, type };
 
-  const C = hb.commands;
+  const C = bl.commands;
   C["keyboard.press"] = async (a) => {
     await press(a.key);
     return { pressed: a.key };

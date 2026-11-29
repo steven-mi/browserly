@@ -23,6 +23,8 @@ MAX_ID_LENGTH = 128
 HOST_COMMANDS = {"browser.status"}
 
 EXTENSION_COMMANDS = {
+    # extension lifecycle
+    "extension.reload",
     # tabs
     "tabs.list", "tabs.get", "tabs.open", "tabs.close", "tabs.activate", "tabs.duplicate",
     # navigation
@@ -50,7 +52,7 @@ ALL_COMMANDS = HOST_COMMANDS | EXTENSION_COMMANDS
 
 # Commands recorded in the audit log: they read or act inside the user's authenticated sessions.
 AUDITED = {
-    "dom.evaluate", "observer.wait_for_function", "nav.goto", "tabs.open", "tabs.close",
+    "extension.reload", "dom.evaluate", "observer.wait_for_function", "nav.goto", "tabs.open", "tabs.close",
     "visual.screenshot", "dom.html", "dom.text",
 }
 

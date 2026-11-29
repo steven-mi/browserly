@@ -18,14 +18,14 @@ from . import exceptions as exc
 
 PROTOCOL_VERSION = "1.0"
 MAX_REQUEST_BYTES = 1024 * 1024 - 1024  # Chrome's 1 MiB host->browser limit, minus headroom
-log =logging.getLogger("humanbrowser")
+log =logging.getLogger("browserly")
 
 
 def default_socket_path() -> str:
-    explicit = os.environ.get("HUMANBROWSER_SOCKET")
+    explicit = os.environ.get("BROWSERLY_SOCKET")
     if explicit:
         return explicit
-    home = os.environ.get("HUMANBROWSER_HOME") or str(Path.home() / ".humanbrowser")
+    home = os.environ.get("BROWSERLY_HOME") or str(Path.home() / ".browserly")
     return str(Path(home) / "host.sock")
 
 
@@ -69,8 +69,8 @@ class Transport:
             except (FileNotFoundError, ConnectionRefusedError) as e:
                 s.close()
                 raise exc.BrowserUnavailableError(
-                    f"Cannot reach the HumanBrowser host at {self.socket_path}. Is Chrome running with the "
-                    "HumanBrowser extension enabled and the native host installed (scripts/install.py)?"
+                    f"Cannot reach the Browserly host at {self.socket_path}. Is Chrome running with the "
+                    "Browserly extension enabled and the native host installed (scripts/install.py)?"
                 ) from e
             except OSError as e:
                 s.close()
@@ -78,10 +78,10 @@ class Transport:
             s.settimeout(None)
             self._sock = s
             self._closed = False
-            self._reader = threading.Thread(target=self._read_loop, args=(s,), name="hb-reader", daemon=True)
+            self._reader = threading.Thread(target=self._read_loop, args=(s,), name="browserly-reader", daemon=True)
             self._reader.start()
             if self._dispatcher is None or not self._dispatcher.is_alive():
-                self._dispatcher = threading.Thread(target=self._dispatch_loop, name="hb-events", daemon=True)
+                self._dispatcher = threading.Thread(target=self._dispatch_loop, name="browserly-events", daemon=True)
                 self._dispatcher.start()
 
     def close(self) -> None:

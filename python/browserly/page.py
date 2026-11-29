@@ -59,7 +59,7 @@ class Page:
         if isinstance(selector, Locator):
             return selector._chain
         if not isinstance(selector, str) or not selector.strip():
-            raise exc.HumanBrowserError(f"Invalid selector: {selector!r}", code="INVALID_SELECTOR")
+            raise exc.BrowserlyError(f"Invalid selector: {selector!r}", code="INVALID_SELECTOR")
         return [{"sel": selector, "nth": None}]
 
     def _observers_reset(self) -> None:

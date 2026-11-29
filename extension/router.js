@@ -1,9 +1,9 @@
-// HumanBrowser command router (runs in the extension service worker).
+// Browserly command router (runs in the extension service worker).
 // Chrome-API commands are handled here; DOM commands are forwarded to the injected page engine.
 
 export const PROTOCOL_VERSION = "1.0";
 
-export class HBError extends Error {
+export class BrowserlyError extends Error {
   constructor(code, message) {
     super(message);
     this.code = code;
@@ -39,9 +39,9 @@ chrome.storage.onChanged.addListener((changes) => {
 });
 const requirePermission = async (name) => {
   if (!permissions[name]) {
-    throw new HBError(
+    throw new BrowserlyError(
       "PERMISSION_DENIED",
-      `The "${name}" permission is disabled. Enable it on the HumanBrowser extension options page.`
+      `The "${name}" permission is disabled. Enable it on the Browserly extension options page.`
     );
   }
 };
@@ -49,18 +49,18 @@ const requirePermission = async (name) => {
 // ---- error mapping ---------------------------------------------------------------
 
 export const mapChromeError = (e) => {
-  if (e instanceof HBError) return e;
+  if (e instanceof BrowserlyError) return e;
   const msg = String((e && e.message) || e);
-  if (/No tab with id|tab was closed|Tabs cannot be edited|Invalid tab ID/i.test(msg)) return new HBError("TAB_NOT_FOUND", msg);
+  if (/No tab with id|tab was closed|Tabs cannot be edited|Invalid tab ID/i.test(msg)) return new BrowserlyError("TAB_NOT_FOUND", msg);
   if (/Cannot access|extensions gallery|must request permission|chrome-extension:|Missing host permission/i.test(msg)) {
-    return new HBError(
+    return new BrowserlyError(
       "PERMISSION_DENIED",
-      `${msg} — grant this site access on the HumanBrowser options page (browsers also block chrome:// and Web Store pages).`
+      `${msg} — grant this site access on the Browserly options page (browsers also block chrome:// and Web Store pages).`
     );
   }
   if (/Frame with ID .* (was )?removed|frame was removed|context (was )?invalidated/i.test(msg))
-    return new HBError("NAVIGATED", "The page navigated while the command was running");
-  return new HBError("EXECUTION_ERROR", msg);
+    return new BrowserlyError("NAVIGATED", "The page navigated while the command was running");
+  return new BrowserlyError("EXECUTION_ERROR", msg);
 };
 
 // ---- helpers -------------------------------------------------------------------
@@ -82,14 +82,14 @@ const getTab = async (tabId) => {
   try {
     return await chrome.tabs.get(tabId);
   } catch (e) {
-    throw new HBError("TAB_NOT_FOUND", `No tab with id ${tabId}`);
+    throw new BrowserlyError("TAB_NOT_FOUND", `No tab with id ${tabId}`);
   }
 };
 
 const SAFE_URL = /^(https?:|file:|about:blank$)/i;
 const checkUrl = (url) => {
   if (typeof url !== "string" || !SAFE_URL.test(url.trim()))
-    throw new HBError("INVALID_ARGUMENT", `Refusing to navigate to "${url}" (only http:, https:, file: and about:blank are allowed)`);
+    throw new BrowserlyError("INVALID_ARGUMENT", `Refusing to navigate to "${url}" (only http:, https:, file: and about:blank are allowed)`);
 };
 
 // Resolves when the tab finishes a load that started after this call.
@@ -111,10 +111,10 @@ const waitForLoad = (tabId, timeout) =>
       if (info.status === "loading") seenLoading = true;
       if (info.status === "complete" && seenLoading) finish(null, tab);
     };
-    const onRemoved = (id) => id === tabId && finish(new HBError("TAB_NOT_FOUND", "Tab was closed during navigation"));
+    const onRemoved = (id) => id === tabId && finish(new BrowserlyError("TAB_NOT_FOUND", "Tab was closed during navigation"));
     chrome.tabs.onUpdated.addListener(onUpdated);
     chrome.tabs.onRemoved.addListener(onRemoved);
-    const timer = setTimeout(() => finish(new HBError("TIMEOUT", `Page did not finish loading within ${timeout}ms`)), timeout);
+    const timer = setTimeout(() => finish(new BrowserlyError("TIMEOUT", `Page did not finish loading within ${timeout}ms`)), timeout);
     // Same-document navigations never enter "loading"; accept an already-complete tab after a short grace period.
     const grace = setTimeout(async () => {
       if (seenLoading) return;
@@ -129,7 +129,7 @@ const waitForLoad = (tabId, timeout) =>
 
 const ensureInjected = async (tabId, frameId) => {
   const target = { tabId, frameIds: [frameId] };
-  const [probe] = await chrome.scripting.executeScript({ target, func: () => !!(window.__hb && window.__hb.ready) });
+  const [probe] = await chrome.scripting.executeScript({ target, func: () => !!(window.__browserly && window.__browserly.ready) });
   if (!probe || !probe.result) await chrome.scripting.executeScript({ target, files: PAGE_FILES });
 };
 
@@ -138,12 +138,12 @@ const runInPage = async (tabId, command, args = {}, frameId = 0) => {
     await ensureInjected(tabId, frameId);
     const [res] = await chrome.scripting.executeScript({
       target: { tabId, frameIds: [frameId] },
-      func: (c, a) => window.__hb.run(c, a),
+      func: (c, a) => window.__browserly.run(c, a),
       args: [command, args],
     });
     const r = res && res.result;
-    if (!r) throw new HBError("NAVIGATED", "The page navigated while the command was running");
-    if (!r.ok) throw new HBError(r.error.code, r.error.message);
+    if (!r) throw new BrowserlyError("NAVIGATED", "The page navigated while the command was running");
+    if (!r.ok) throw new BrowserlyError(r.error.code, r.error.message);
     return r.result;
   } catch (e) {
     const err = mapChromeError(e);
@@ -168,6 +168,12 @@ const activateForCommand = async (tabId, args) => {
 // ---- handlers: (tabId, args) => result --------------------------------------------------
 
 const H = {};
+
+// Reloads the extension (picks up new code). The native host exits with the old worker and Chrome starts a fresh one.
+H["extension.reload"] = async () => {
+  setTimeout(() => chrome.runtime.reload(), 200); // let the response reach the host first
+  return { reloading: true, version: chrome.runtime.getManifest().version };
+};
 
 H["tabs.list"] = async (_t, a) => {
   const q = {};
@@ -244,13 +250,13 @@ const traverse = (direction) => async (tabId, a) => {
   }
   if (outcome === "none") {
     loaded.catch(() => {});
-    throw new HBError("NAVIGATION_ERROR", `No page to go ${direction < 0 ? "back" : "forward"} to`);
+    throw new BrowserlyError("NAVIGATION_ERROR", `No page to go ${direction < 0 ? "back" : "forward"} to`);
   }
   if (outcome !== "ok") {
     try {
       await (direction < 0 ? chrome.tabs.goBack(tabId) : chrome.tabs.goForward(tabId));
     } catch (e) {
-      throw new HBError("NAVIGATION_ERROR", `Cannot go ${direction < 0 ? "back" : "forward"}: ${(e && e.message) || e}`);
+      throw new BrowserlyError("NAVIGATION_ERROR", `Cannot go ${direction < 0 ? "back" : "forward"}: ${(e && e.message) || e}`);
     }
   }
   return tabInfo(await loaded);
@@ -277,10 +283,10 @@ const evalInMain = async (tabId, expression, frameId = 0) => {
     args: [expression],
   });
   const r = res && res.result;
-  if (!r) throw new HBError("NAVIGATED", "The page navigated while the script was running");
+  if (!r) throw new BrowserlyError("NAVIGATED", "The page navigated while the script was running");
   if (!r.ok) {
     const csp = /Content Security Policy|unsafe-eval/i.test(r.message) ? " (blocked by the page's Content Security Policy)" : "";
-    throw new HBError("EXECUTION_ERROR", `${r.name}: ${r.message}${csp}`);
+    throw new BrowserlyError("EXECUTION_ERROR", `${r.name}: ${r.message}${csp}`);
   }
   return r.value;
 };
@@ -318,7 +324,7 @@ H["observer.wait_for_function"] = async (tabId, a) => {
     }
     await sleep(interval);
   }
-  throw new HBError("TIMEOUT", `Timed out after ${timeout}ms waiting for function${lastErr ? ` (last error: ${lastErr.message})` : ""}`);
+  throw new BrowserlyError("TIMEOUT", `Timed out after ${timeout}ms waiting for function${lastErr ? ` (last error: ${lastErr.message})` : ""}`);
 };
 
 H["visual.screenshot"] = async (tabId, a) => {
@@ -373,7 +379,7 @@ export const supportedCommands = () => Object.keys(H);
 // Commands for the same tab run one after another; different tabs run concurrently.
 // Tab-management commands bypass the queue so a stuck wait can always be closed or inspected.
 const queues = new Map();
-const UNQUEUED = /^tabs\./;
+const UNQUEUED = /^(tabs|extension)\./;
 const enqueue = (tabId, fn) => {
   const prev = queues.get(tabId) || Promise.resolve();
   const next = prev.catch(() => {}).then(fn);
@@ -388,13 +394,13 @@ export const handleCommand = async (msg) => {
   const base = { protocolVersion: PROTOCOL_VERSION, id: msg.id };
   try {
     const handler = H[msg.command];
-    if (!handler) throw new HBError("UNKNOWN_COMMAND", `Unknown command: ${msg.command}`);
+    if (!handler) throw new BrowserlyError("UNKNOWN_COMMAND", `Unknown command: ${msg.command}`);
     const args = msg.args || {};
     const tabId = msg.target && msg.target.tabId;
     if (msg.command === "tabs.list" || msg.command === "tabs.open") return { ...base, success: true, result: await handler(null, args) };
     if (typeof tabId !== "number") {
       if (NEEDS_TAB.test(msg.command) || /^tabs\./.test(msg.command))
-        throw new HBError("INVALID_ARGUMENT", `Command ${msg.command} requires target.tabId`);
+        throw new BrowserlyError("INVALID_ARGUMENT", `Command ${msg.command} requires target.tabId`);
     }
     const run = () => handler(tabId, args);
     const result = UNQUEUED.test(msg.command) ? await run() : await enqueue(tabId, run);
@@ -423,5 +429,5 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 chrome.tabs.onCreated.addListener((tab) => emitter("tab_created", tab.id, tabInfo(tab)));
 chrome.runtime.onMessage.addListener((msg, sender) => {
-  if (msg && msg.type === "hb_event" && sender.tab) emitter(msg.event, sender.tab.id, msg.data || {});
+  if (msg && msg.type === "browserly_event" && sender.tab) emitter(msg.event, sender.tab.id, msg.data || {});
 });

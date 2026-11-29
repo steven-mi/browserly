@@ -1,4 +1,4 @@
-// Evaluate an expression inside the HumanBrowser extension's service worker (test helper).
+// Evaluate an expression inside the Browserly extension's service worker (test helper).
 //   node sw_eval.mjs <debug-port> "<expression>"
 const [port, expression] = process.argv.slice(2);
 const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();

@@ -14,8 +14,8 @@ def build() -> dict:
     commands = sorted(protocol.ALL_COMMANDS)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://humanbrowser.dev/schema/1.0/protocol.json",
-        "title": "HumanBrowser protocol",
+        "$id": "browserly/protocol/1.0",
+        "title": "Browserly protocol",
         "description": (
             "Messages between an SDK and the native host (newline-delimited JSON over a Unix socket). "
             "The host forwards requests to the extension and returns responses with the original id."

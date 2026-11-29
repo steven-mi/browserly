@@ -1,11 +1,11 @@
-// HumanBrowser page engine: waiting and observation.
+// Browserly page engine: waiting and observation.
 (() => {
-  const hb = window.__hb;
-  if (hb.ready) return;
-  const { HBError, norm } = hb;
-  const C = hb.commands;
+  const bl = window.__browserly;
+  if (bl.ready) return;
+  const { BrowserlyError, norm } = bl;
+  const C = bl.commands;
 
-  C["observer.wait_for_selector"] = async (a) => hb.commands["locator.wait"](a);
+  C["observer.wait_for_selector"] = async (a) => bl.commands["locator.wait"](a);
 
   C["observer.wait_for_text"] = async (a) => {
     const timeout = a.timeout ?? 10000;
@@ -14,13 +14,13 @@
     const read = () => {
       let root = document.body;
       if (a.chain && a.chain.length) {
-        const els = hb.locator.resolveAll(a.chain);
+        const els = bl.locator.resolveAll(a.chain);
         if (!els.length) return null;
         root = els[0];
       }
       return root ? root.innerText || root.textContent || "" : "";
     };
-    await hb.waitUntil(
+    await bl.waitUntil(
       () => {
         const t = read();
         if (t === null) return false;
@@ -34,11 +34,11 @@
 
   // ---- event subscriptions (content_changed, scroll) ---------------------
 
-  const subs = (hb.subs = hb.subs || { observers: [], listeners: [] });
+  const subs = (bl.subs = bl.subs || { observers: [], listeners: [] });
 
   const emit = (event, data) => {
     try {
-      chrome.runtime.sendMessage({ type: "hb_event", event, data });
+      chrome.runtime.sendMessage({ type: "browserly_event", event, data });
     } catch (_) {
       /* extension context gone (reloaded); nothing to do */
     }
@@ -76,7 +76,7 @@
       let timer = null;
       const fn = () => {
         clearTimeout(timer);
-        timer = setTimeout(() => emit("scroll", hb.scroll.windowScroller().metrics()), 200);
+        timer = setTimeout(() => emit("scroll", bl.scroll.windowScroller().metrics()), 200);
       };
       window.addEventListener("scroll", fn, { passive: true });
       subs.listeners.push([window, { type: "scroll", fn }, { passive: true }]);
