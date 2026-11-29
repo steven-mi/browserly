@@ -3,22 +3,23 @@
 ```bash
 pip install -e '.[dev]'
 pytest                                   # everything (~100 s)
-pytest tests/test_protocol.py tests/test_browser.py     # fast, no browser needed (~3 s)
+pytest tests/test_protocol.py tests/test_browser.py tests/test_cli.py   # fast, no browser needed (~4 s)
 pytest -m browser                        # only the tests that launch Chrome
 pytest -k reload tests/test_e2e_chrome.py   # one test
 ```
 
-There are three layers. Each catches a different class of bug.
+There are four layers. Each catches a different class of bug.
 
 | Layer | Files | Needs | What it proves |
 |---|---|---|---|
 | Protocol + host + SDK | `tests/test_protocol.py`, `tests/test_browser.py` | Python only | Framing, validation, schema sync, request routing, errors, timeouts, events, socket permissions. Runs the **real host process** with a fake extension on its stdio. |
+| CLI + packaging | `tests/test_cli.py`, `tests/test_packaging.py` | Python (packaging needs `setuptools>=77`) | `browserly install/update/uninstall/doctor` against temp directories, the launcher starting the host from a bare environment, and a built wheel: its metadata, that it contains the SDK, host and every file the extension manifest references, and that the unpacked wheel installs itself. |
 | Page engines | `tests/engine/engine.test.mjs` (run from `tests/test_engines.py`) | Node 22+, Chrome | The real `extension/engines/*.js` against fixture pages in headless Chrome over CDP. |
 | End to end | `tests/test_e2e_chrome.py` | Chrome for Testing or Chromium, Node | Real browser + the real extension + native messaging + host + SDK. |
 
 ## 1. Protocol, host and SDK
 
-`tests/conftest.py` starts `native-host/host.py` in a temp `BROWSERLY_HOME` with `BROWSERLY_DEV=1` (lets it run without
+`tests/conftest.py` starts the host (`python -m browserly.host`) in a temp `BROWSERLY_HOME` with `BROWSERLY_DEV=1` (lets it run without
 Chrome's origin argument) and plays the extension: it reads framed requests from the host's stdout and answers on its
 stdin. Tests register handlers per command, e.g. `host.handlers["tabs.list"] = lambda m: [...]`.
 

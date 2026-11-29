@@ -44,11 +44,11 @@ nothing on the network can reach it. Any process running as your user can, so tr
 | `tabs.py`, `page.py`, `locator.py`, `scroll.py`, `mouse.py`, `keyboard.py`, `observer.py` | The public API. Each call becomes one protocol request. |
 | `exceptions.py` | Error hierarchy; protocol error `code`s map to exception classes. |
 
-### Native host (`native-host/`)
+### Native host (`python/browserly/host/`, run with `python -m browserly.host`)
 
 | File | Role |
 |---|---|
-| `host.py` | Chrome stdio loop, socket server, one thread per client. Checks the caller's origin (the pinned extension ID), keeps fd 1 private to the protocol, removes only *its own* socket on exit. |
+| `server.py` | Chrome stdio loop, socket server, one thread per client. Checks the caller's origin (the pinned extension ID), keeps fd 1 private to the protocol, removes only *its own* socket on exit. |
 | `protocol.py` | Framing, envelope validation, the command allowlist, size limits. |
 | `router.py` | Re-keys request ids per client (no collisions between SDK processes), forwards, correlates responses, broadcasts events, applies `denied_commands` / `allowed_commands`, audit logging. |
 
@@ -92,7 +92,7 @@ nothing on the network can reach it. Any process running as your user can, so tr
   items by content so virtualised lists work, treats "at the bottom" as unfinished until nothing new appears for N
   iterations (nudging to retrigger sentinels), and always reports `newElements` / `finished`.
 - **Reload.** `extension.reload` lets the extension reload itself; the old host exits with the old worker and Chrome starts a
-  new one. `scripts/update.py` is built on it.
+  new one. `browserly update` is built on it.
 
 ## Security model
 
@@ -109,13 +109,13 @@ nothing on the network can reach it. Any process running as your user can, so tr
 
 Request: `{protocolVersion, id, command, target?: {tabId}, args?}`. Response: `{protocolVersion, id, success, result | error: {code, message}}`.
 Event: `{protocolVersion, event, tabId, data}`. Commands are `category.action` (`tabs.open`, `locator.click`,
-`scroll.collect`, …); the full list and error codes are in `protocol/schema.json`, generated from `native-host/protocol.py`
+`scroll.collect`, …); the full list and error codes are in `protocol/schema.json`, generated from `python/browserly/host/protocol.py`
 by `scripts/gen_schema.py` (a test fails if they drift).
 
 ## Adding a command
 
 1. Page-side logic: add a `C["category.name"]` handler in the right `extension/engines/*.js` (or an `H[...]` handler in
    `router.js` if it needs Chrome APIs). For page-engine commands, also list it in `PAGE_COMMANDS`.
-2. Add the name to `EXTENSION_COMMANDS` in `native-host/protocol.py`, then run `python3 scripts/gen_schema.py`.
+2. Add the name to `EXTENSION_COMMANDS` in `python/browserly/host/protocol.py`, then run `python3 scripts/gen_schema.py`.
 3. Add the SDK method.
 4. Test it (see [testing.md](testing.md)). `test_protocol.py` fails if steps 1 and 2 disagree.

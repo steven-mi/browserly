@@ -70,7 +70,7 @@ class Transport:
                 s.close()
                 raise exc.BrowserUnavailableError(
                     f"Cannot reach the Browserly host at {self.socket_path}. Is Chrome running with the "
-                    "Browserly extension enabled and the native host installed (scripts/install.py)?"
+                    "Browserly extension enabled and the native host installed (run `browserly doctor`)?"
                 ) from e
             except OSError as e:
                 s.close()

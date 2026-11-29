@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Regenerate protocol/schema.json from native-host/protocol.py (the command list is the source of truth)."""
+"""Regenerate protocol/schema.json from python/browserly/host/protocol.py (the command list is the source of truth)."""
 
 import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "native-host"))
-import protocol  # noqa: E402
+sys.path.insert(0, str(ROOT / "python"))
+from browserly.host import protocol  # noqa: E402
 
 
 def build() -> dict:

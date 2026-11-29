@@ -1,0 +1,78 @@
+name: Release
+
+# Push a tag like v0.1.0 to publish. The tag must match browserly.__version__ and extension/manifest.json.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the tag matches the version
+        run: |
+          python - <<'PY'
+          import json, os, re, sys
+          tag = os.environ["GITHUB_REF_NAME"]
+          init = open("python/browserly/__init__.py").read()
+          version = re.search(r'__version__ = "([^"]+)"', init).group(1)
+          manifest = json.load(open("extension/manifest.json"))["version"]
+          if not (tag == f"v{version}" and manifest == version):
+              sys.exit(f"tag {tag}, browserly.__version__ {version}, extension manifest {manifest} must all agree")
+          PY
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: twine check dist/*
+      - name: Zip the extension for sideloading or a Web Store upload
+        run: |
+          mkdir extension-zip
+          (cd extension && zip -r "../extension-zip/browserly-extension-${GITHUB_REF_NAME#v}.zip" . -x '.DS_Store' '*/.DS_Store')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-zip
+          path: extension-zip/
+
+  publish-pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # trusted publishing: no API token is stored anywhere
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+
+  github-release:
+    needs: publish-pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension-zip
+          path: extension-zip/
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* extension-zip/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

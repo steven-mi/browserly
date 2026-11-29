@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "native-host"))
+sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import protocol  # noqa: E402
+from browserly.host import protocol  # noqa: E402
 import gen_schema  # noqa: E402
 
 

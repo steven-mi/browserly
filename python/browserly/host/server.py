@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browserly native messaging host.
+"""Browserly native messaging host (run with ``python -m browserly.host``).
 
 Chrome starts this process when the extension calls chrome.runtime.connectNative().
 It bridges the extension (stdin/stdout, native messaging framing) to local SDK clients
@@ -23,10 +23,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import protocol  # noqa: E402
-from router import Router  # noqa: E402
+from . import protocol
+from .router import Router
 
 DEFAULT_EXTENSION_IDS = {"kolnbghimjimjdckimcjklcpohocbajd"}
 

@@ -1,4 +1,4 @@
-"""Shared fixtures: a real native-host process driven by a fake extension over native-messaging stdio."""
+"""Shared fixtures: a real host process driven by a fake extension over native-messaging stdio."""
 
 from __future__ import annotations
 
@@ -17,7 +17,12 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "python"))
-sys.path.insert(0, str(ROOT / "native-host"))
+
+
+def host_env(**extra: str) -> dict:
+    """Environment for a host subprocess: the in-tree package must be importable there too."""
+    pp = os.pathsep.join(filter(None, [str(ROOT / "python"), os.environ.get("PYTHONPATH")]))
+    return dict(os.environ, PYTHONPATH=pp, **extra)
 
 
 class FakeExtension:
@@ -88,9 +93,9 @@ def bl_home():
 
 @pytest.fixture
 def host(bl_home, monkeypatch):
-    env = dict(os.environ, BROWSERLY_HOME=bl_home, BROWSERLY_DEV="1")
+    env = host_env(BROWSERLY_HOME=bl_home, BROWSERLY_DEV="1")
     proc = subprocess.Popen(
-        [sys.executable, str(ROOT / "native-host" / "host.py")],
+        [sys.executable, "-m", "browserly.host"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

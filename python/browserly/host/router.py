@@ -8,7 +8,7 @@ import os
 import threading
 from typing import Any, Callable, Protocol
 
-import protocol
+from . import protocol
 
 log = logging.getLogger("browserly.host")
 

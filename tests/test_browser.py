@@ -234,11 +234,11 @@ def test_socket_is_private(host):
 
 def test_denied_commands_from_config(bl_home):
     import subprocess, sys
-    from conftest import ROOT, FakeExtension
+    from conftest import FakeExtension, host_env
     with open(os.path.join(bl_home, "config.json"), "w") as f:
         json.dump({"denied_commands": ["dom.evaluate"]}, f)
-    env = dict(os.environ, BROWSERLY_HOME=bl_home, BROWSERLY_DEV="1")
-    proc = subprocess.Popen([sys.executable, str(ROOT / "native-host" / "host.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
+    env = host_env(BROWSERLY_HOME=bl_home, BROWSERLY_DEV="1")
+    proc = subprocess.Popen([sys.executable, "-m", "browserly.host"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
     try:
         sock = os.path.join(bl_home, "host.sock")
         for _ in range(100):

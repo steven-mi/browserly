@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="Browserly" width="96" height="96">
+  <img src="https://raw.githubusercontent.com/steven-mi/browserly/main/docs/assets/logo.svg" alt="Browserly" width="96" height="96">
 </p>
 
 <h1 align="center">Browserly</h1>
@@ -23,7 +23,7 @@ with Browser.connect() as browser:
     page.screenshot("results.png")
 ```
 
-**Docs:** [Installing](docs/installing.md) · [Architecture](docs/architecture.md) · [Testing](docs/testing.md)
+**Docs:** [Installing](https://github.com/steven-mi/browserly/blob/main/docs/installing.md) · [Architecture](https://github.com/steven-mi/browserly/blob/main/docs/architecture.md) · [Testing](https://github.com/steven-mi/browserly/blob/main/docs/testing.md)
 
 ## Status
 
@@ -38,27 +38,31 @@ Phases 1–3 of the design are implemented and tested, plus the DOM-level parts 
 | Screenshots (visible viewport), mouse / keyboard (DOM events) | done |
 | Multi-tab: concurrent across tabs, ordered within a tab | done |
 | Trusted OS-level input (the "native helper"), full-page / element screenshots, iframe targeting from the SDK | **not built** |
-| Cancellation, retry policies, Windows installer, Node SDK, MCP server | **not built** |
+| Cancellation, retry policies, Windows installer, Chrome Web Store listing, Node SDK, MCP server | **not built** |
 
 ## Install
 
 ```bash
-python3 scripts/install.py                 # registers the native host for detected Chromium browsers
+pip install browserly-py      # the distribution is browserly-py; you import `browserly`
+browserly install             # registers the native host with your Chromium browsers
 ```
 
-1. Open `chrome://extensions`, enable **Developer mode**, **Load unpacked** → `./extension`.
-2. The options page opens on first install. **Grant site access** (all sites, or specific origins). Without it the
+1. Open `chrome://extensions`, enable **Developer mode**, **Load unpacked** and choose the folder `browserly install`
+   printed (`~/.browserly/extension`).
+2. The options page opens on first load. **Grant site access** (all sites, or specific origins). Without it the
    extension can list and open tabs but cannot read or act on pages.
-3. `python3 -c "from browserly import Browser; print(Browser.connect().status())"` (with `python/` on `PYTHONPATH`,
-   or `pip install -e .`).
+3. `browserly doctor` checks every step and the live connection.
 
-After changing code, run `python3 scripts/update.py` (add `--pull` to `git pull` first). It refreshes the native host
-manifest and launcher, then asks the running extension to reload itself, which also restarts the host on the new code.
-If Chrome is not connected it tells you to use the reload icon on `chrome://extensions`. Loading the extension the first
+To upgrade: `pip install -U browserly-py && browserly update`. It refreshes the host and asks the running extension to
+reload itself (if Chrome is not connected, use the reload icon on `chrome://extensions`). Loading the extension the first
 time still needs "Load unpacked" once.
 
+From a clone: `pip install -e .`, then the same steps; Load unpacked uses `./extension`, and `browserly update --pull`
+pulls first. Not released yet? `pip install git+https://github.com/steven-mi/browserly.git` works too.
+
 The extension ID is pinned by the `key` in `manifest.json` (`kolnbghimjimjdckimcjklcpohocbajd`). If you publish under
-another ID: `scripts/install.py --extension-id <id>`. `--uninstall` removes the manifest. macOS and Linux only for now.
+another ID: `browserly install --extension-id <id>`. `browserly uninstall` removes the host registration. macOS and
+Linux only for now. Details and troubleshooting: [docs/installing.md](https://github.com/steven-mi/browserly/blob/main/docs/installing.md).
 
 ## How it fits together
 
@@ -68,7 +72,7 @@ Python SDK ──(newline JSON, Unix socket 0600)──> native host ──(nati
 
 Chrome starts the host and owns its stdin/stdout, so a separate SDK process cannot talk to it directly. The host
 therefore also listens on a private Unix socket (`~/.browserly/host.sock`, directory `0700`, socket `0600`). No TCP
-port is opened. The wire format is documented in `protocol/schema.json` (generated from `native-host/protocol.py` by
+port is opened. The wire format is documented in `protocol/schema.json` (generated from `python/browserly/host/protocol.py` by
 `scripts/gen_schema.py`; a test fails if they drift).
 
 Things the design document did not mention but the implementation had to decide:

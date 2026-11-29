@@ -71,9 +71,9 @@ def env():
 
     # Native messaging manifest goes into the throwaway profile only.
     nm_dir = profile / "NativeMessagingHosts"
-    sub_env = dict(os.environ, BROWSERLY_HOME=str(home))
+    sub_env = dict(os.environ, BROWSERLY_HOME=str(home), PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT / "python"), os.environ.get("PYTHONPATH")])))
     subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "install.py"), "--manifest-dir", str(nm_dir)],
+        [sys.executable, "-m", "browserly", "install", "--manifest-dir", str(nm_dir)],
         env=sub_env, check=True, capture_output=True,
     )
 
@@ -366,7 +366,7 @@ def test_pages_the_extension_may_not_touch(browser, env):
 
 
 def test_extension_reload_restarts_the_host(env):
-    """What scripts/update.py relies on: extension.reload -> new service worker -> new host process."""
+    """What `browserly update` relies on: extension.reload -> new service worker -> new host process."""
     own = bl.Browser.connect(env.socket, connect_timeout=20)
     before = own.status()["hostPid"]
     own.reload_extension()
