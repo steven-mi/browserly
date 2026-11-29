@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://humanbrowser.dev/schema/1.0/protocol.json",
+  "title": "HumanBrowser protocol",
+  "description": "Messages between an SDK and the native host (newline-delimited JSON over a Unix socket). The host forwards requests to the extension and returns responses with the original id.",
+  "$defs": {
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "protocolVersion",
+        "id",
+        "command"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "protocolVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "command": {
+          "enum": [
+            "browser.status",
+            "dom.evaluate",
+            "dom.html",
+            "dom.query",
+            "dom.text",
+            "dom.title",
+            "dom.url",
+            "keyboard.press",
+            "keyboard.type",
+            "locator.all_texts",
+            "locator.attribute",
+            "locator.bounding_box",
+            "locator.check",
+            "locator.clear",
+            "locator.click",
+            "locator.count",
+            "locator.dblclick",
+            "locator.exists",
+            "locator.fill",
+            "locator.focus",
+            "locator.hover",
+            "locator.html",
+            "locator.is_visible",
+            "locator.press",
+            "locator.scroll_into_view",
+            "locator.select",
+            "locator.text",
+            "locator.type",
+            "locator.uncheck",
+            "locator.value",
+            "locator.wait",
+            "mouse.click",
+            "mouse.move",
+            "mouse.wheel",
+            "nav.back",
+            "nav.forward",
+            "nav.goto",
+            "nav.reload",
+            "observer.subscribe",
+            "observer.unsubscribe",
+            "observer.wait_for_function",
+            "observer.wait_for_load",
+            "observer.wait_for_selector",
+            "observer.wait_for_text",
+            "scroll.by",
+            "scroll.collect",
+            "scroll.containers",
+            "scroll.into_view",
+            "scroll.metrics",
+            "scroll.to",
+            "scroll.until_loaded",
+            "tabs.activate",
+            "tabs.close",
+            "tabs.duplicate",
+            "tabs.get",
+            "tabs.list",
+            "tabs.open",
+            "visual.screenshot"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "properties": {
+            "tabId": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "args": {
+          "type": "object"
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "required": [
+        "protocolVersion",
+        "id",
+        "success"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "result": {},
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "success": {
+              "const": true
+            }
+          },
+          "required": [
+            "result"
+          ]
+        },
+        {
+          "properties": {
+            "success": {
+              "const": false
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "BROWSER_UNAVAILABLE",
+            "TAB_NOT_FOUND",
+            "NAVIGATION_ERROR",
+            "NAVIGATED",
+            "ELEMENT_NOT_FOUND",
+            "ELEMENT_NOT_VISIBLE",
+            "TIMEOUT",
+            "PERMISSION_DENIED",
+            "PROTOCOL_ERROR",
+            "UNKNOWN_COMMAND",
+            "MESSAGE_TOO_LARGE",
+            "TOO_MANY_REQUESTS",
+            "INVALID_ARGUMENT",
+            "INVALID_SELECTOR",
+            "INVALID_ELEMENT",
+            "EXECUTION_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "protocolVersion",
+        "event"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "event": {
+          "enum": [
+            "navigation",
+            "tab_created",
+            "tab_closed",
+            "content_changed",
+            "scroll"
+          ]
+        },
+        "tabId": {
+          "type": "integer"
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    },
+    {
+      "$ref": "#/$defs/event"
+    }
+  ]
+}

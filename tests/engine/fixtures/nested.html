@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Nested scroll</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 16px sans-serif; }
+  #app { display: flex; height: 100%; }
+  #sidebar { width: 150px; height: 100%; overflow-y: auto; background: #eee; }
+  #sidebar div { height: 60px; }
+  #feed { width: 500px; height: 100%; overflow-y: auto; border-left: 1px solid #999; }
+  .post { height: 90px; border-bottom: 1px solid #ccc; padding: 6px; box-sizing: border-box; }
+</style></head>
+<body>
+<div id="app">
+  <div id="sidebar"></div>
+  <div id="feed"></div>
+</div>
+<script>
+  const sb = document.getElementById('sidebar');
+  for (let i = 0; i < 30; i++) { const d = document.createElement('div'); d.textContent = 'menu ' + i; sb.append(d); }
+  const feed = document.getElementById('feed');
+  const TOTAL = 60;
+  let n = 0, busy = false;
+  function more() {
+    if (busy || n >= TOTAL) return;
+    busy = true;
+    setTimeout(() => {
+      for (let i = 0; i < 15 && n < TOTAL; i++, n++) {
+        const d = document.createElement('div'); d.className = 'post'; d.textContent = 'Post #' + (n + 1); feed.append(d);
+      }
+      busy = false;
+    }, 120);
+  }
+  feed.addEventListener('scroll', () => { if (feed.scrollTop + feed.clientHeight > feed.scrollHeight - 200) more(); });
+  more();
+  window.wheelSeen = [];
+  feed.addEventListener('wheel', e => window.wheelSeen.push(e.deltaY));
+</script>
+</body></html>

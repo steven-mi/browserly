@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HumanBrowser options</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.05rem; margin-top: 2rem; }
+    input[type=text] { width: 100%; padding: .4rem; box-sizing: border-box; }
+    button { padding: .4rem .8rem; margin-top: .5rem; }
+    code { background: #f0f0f0; padding: 0 .25rem; border-radius: 3px; }
+    #status { margin-top: 1rem; color: #0a6; min-height: 1.2em; }
+    ul { padding-left: 1.2rem; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #181818; color: #eee; }
+      code { background: #2a2a2a; }
+    }
+  </style>
+</head>
+<body>
+  <h1>HumanBrowser</h1>
+  <p>Local programs can control this browser only for the sites and operations you allow here.</p>
+
+  <h2>Site access</h2>
+  <p>Granted origins:</p>
+  <ul id="granted"><li>loading…</li></ul>
+  <label for="origins">Origin patterns (one per line), e.g. <code>https://example.com/*</code></label>
+  <textarea id="origins" rows="4" style="width:100%;box-sizing:border-box" placeholder="https://example.com/*"></textarea>
+  <button id="grant">Grant these sites</button>
+  <button id="grant-all">Grant all sites</button>
+  <button id="revoke-all">Revoke all sites</button>
+
+  <h2>Operations</h2>
+  <label>
+    <input type="checkbox" id="evaluate">
+    Allow running JavaScript in pages (<code>page.evaluate</code>, <code>wait_for_function</code>)
+  </label>
+  <p><small>Scripts run with full access to the page, including logged-in sessions. Leave off unless needed.</small></p>
+
+  <div id="status"></div>
+  <script src="options.js"></script>
+</body>
+</html>

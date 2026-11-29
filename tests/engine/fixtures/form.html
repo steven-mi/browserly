@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Form fixture</title>
+<style>
+  body { font: 16px sans-serif; margin: 20px; }
+  .hidden { display: none; }
+  #cover-wrap { position: relative; display: inline-block; }
+  #cover { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,.1); z-index: 10; }
+  #cover.off { display: none; }
+  button, input, select, textarea { margin: 4px; }
+</style></head>
+<body>
+<h1>Sign up</h1>
+<form id="f" action="#">
+  <label for="name">Name</label><input id="name" name="name" data-testid="name-input">
+  <label>Email <input id="email" type="email" name="email"></label>
+  <input id="age" type="number" name="age">
+  <textarea id="bio"></textarea>
+  <select id="color"><option value="r">Red</option><option value="g">Green</option><option value="b">Blue</option></select>
+  <select id="multi" multiple><option value="1">One</option><option value="2">Two</option><option value="3">Three</option></select>
+  <label><input id="agree" type="checkbox"> I agree</label>
+  <input id="r1" type="radio" name="r" value="a"><input id="r2" type="radio" name="r" value="b">
+  <button id="submit" type="submit">Create account</button>
+</form>
+<div id="ce" contenteditable="true" role="textbox" aria-label="Notes"></div>
+<input id="controlled" placeholder="controlled">
+<div id="mirror"></div>
+
+<button id="btn" onclick="window.log.push('onclick')">Click me</button>
+<button id="rbtn">Right</button>
+<a id="link" href="#clicked">A link</a>
+<button id="hid" class="hidden">Hidden</button>
+<span id="cover-wrap"><button id="covered">Covered</button><div id="cover"></div></span>
+<div id="hover" style="width:80px;height:30px;background:#ddd">hover me</div>
+<ul id="list"><li class="row"><span class="n">alpha</span></li><li class="row"><span class="n">beta</span></li><li class="row"><span class="n">gamma</span></li></ul>
+<div id="outer"><p class="n">inside outer</p></div>
+<nav aria-label="Main"><a href="/x">Home</a><a href="/y">Pricing</a></nav>
+<div id="late-host"></div>
+
+<script>
+  window.log = [];
+  window.submitted = null;
+  window.addEventListener('error', e => window.log.push('error:' + e.message));
+  const L = (n) => (e) => window.log.push(n + (e.button !== undefined && e.type.startsWith('mouse') ? ':' + e.button : ''));
+  for (const t of ['pointerdown','mousedown','pointerup','mouseup','click','dblclick','contextmenu','mouseover','mousemove'])
+    for (const id of ['btn','rbtn'])
+      document.getElementById(id).addEventListener(t, L(id + '.' + t));
+  document.getElementById('hover').addEventListener('mouseover', () => window.log.push('hover'));
+  document.getElementById('btn').addEventListener('click', () => window.clicks = (window.clicks || 0) + 1);
+  document.getElementById('covered').addEventListener('click', () => window.log.push('covered-clicked'));
+  document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); window.submitted = Object.fromEntries(new FormData(e.target)); });
+  for (const id of ['name','email','age','bio','color','agree','ce'])
+    for (const t of ['input','change','keydown','keyup'])
+      document.getElementById(id).addEventListener(t, e => window.log.push(id + ':' + t + (t.startsWith('key') ? ':' + e.key : '')));
+  // A "controlled" input: only trusts input events (like React).
+  const c = document.getElementById('controlled');
+  c.addEventListener('input', () => { document.getElementById('mirror').textContent = c.value; });
+  setTimeout(() => { const b = document.createElement('button'); b.id = 'late'; b.textContent = 'Late button'; document.getElementById('late-host').append(b); }, 400);
+  setTimeout(() => document.getElementById('cover').classList.add('off'), 100000); // cover stays unless the test removes it
+</script>
+</body></html>
