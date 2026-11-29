@@ -9,7 +9,8 @@ const refresh = async () => {
   list.replaceChildren();
   if (!origins.length) {
     const li = document.createElement("li");
-    li.textContent = "None — the extension cannot read or control any page yet.";
+    li.className = "empty";
+    li.textContent = "None. The extension cannot read or control any page yet.";
     list.append(li);
   }
   for (const o of origins) {

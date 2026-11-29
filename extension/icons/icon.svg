@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="128" height="128" role="img" aria-label="Browserly">
+  <title>Browserly</title>
+  <rect x="2" y="2" width="44" height="44" rx="12" fill="#FFC21A"/>
+  <path transform="translate(-2.5 0)" d="M17 11V35L23.5 29L28 38L32 36.2L27.6 27.3H36Z" fill="#15161A" stroke="#15161A" stroke-width="2" stroke-linejoin="round"/>
+</svg>

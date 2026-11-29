@@ -1,4 +1,8 @@
-# Browserly
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="Browserly" width="96" height="96">
+</p>
+
+<h1 align="center">Browserly</h1>
 
 **Programmatically give access to your browser, for agents, automations and anything else that needs it.**
 
