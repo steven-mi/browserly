@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.9", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e '.[dev]'
+      # Browser-based layers skip themselves when Chrome for Testing / Node are not available.
+      - run: pytest -q
+
+  package:
+    name: Build and check the distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: twine check dist/*
+      - name: Install the wheel into a clean environment and run the CLI
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install dist/*.whl
+          export BROWSERLY_HOME="$RUNNER_TEMP/browserly-home"
+          /tmp/venv/bin/browserly --version
+          /tmp/venv/bin/browserly install --manifest-dir "$RUNNER_TEMP/nm"
+          test -f "$BROWSERLY_HOME/extension/manifest.json"
+          test -f "$BROWSERLY_HOME/extension/icons/icon-128.png"
+          BROWSERLY_DEV=1 "$BROWSERLY_HOME/browserly-host" < /dev/null

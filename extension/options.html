@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browserly options</title>
+  <link rel="icon" type="image/png" href="icons/icon-32.png">
+  <style>
+    @font-face {
+      font-family: "Manrope";
+      font-weight: 400 800;
+      font-display: swap;
+      src: url("fonts/Manrope-latin.woff2") format("woff2");
+    }
+
+    /* Browserly brand: stone, ink, amber. See docs/branding.md. */
+    :root {
+      --bg: #f6f6f4;
+      --surface: #ffffff;
+      --ink: #15161a;
+      --mute: #74767d;
+      --line: #e3e3e0;
+      --accent: #ffc21a;
+      --on-accent: #15161a;
+      --ok: #1a7f4b;
+      --font: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+      --radius: 10px;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111112;
+        --surface: #19191b;
+        --ink: #f3f3f1;
+        --mute: #8f9097;
+        --line: #2a2a2d;
+        --ok: #4cc38a;
+        color-scheme: dark;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 48px 20px 80px;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.55 var(--font);
+    }
+    main { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+
+    header { display: flex; align-items: center; gap: 12px; }
+    header img { width: 36px; height: 36px; display: block; }
+    header h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+    .lede { margin: 0; color: var(--mute); max-width: 52ch; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: calc(var(--radius) + 4px);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+    .label { font-size: 12px; font-weight: 600; color: var(--mute); letter-spacing: 0.04em; text-transform: uppercase; }
+    p { margin: 0; }
+    .hint { color: var(--mute); font-size: 13px; }
+
+    #granted { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    #granted li {
+      font: 12.5px/1.4 var(--mono);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px 11px;
+      overflow-wrap: anywhere;
+    }
+    #granted li.empty { border-style: dashed; color: var(--mute); font-family: var(--font); border-radius: var(--radius); }
+
+    textarea {
+      width: 100%;
+      font: 13px/1.5 var(--mono);
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      resize: vertical;
+    }
+    textarea::placeholder { color: var(--mute); }
+    code { font: 12.5px var(--mono); }
+    label code { color: var(--mute); }
+
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: 600 13.5px var(--font);
+      color: var(--ink);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--mute); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    button.primary:hover { filter: brightness(0.96); }
+    button:focus-visible, textarea:focus-visible, input[type="checkbox"]:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 20px; cursor: pointer; }
+    .toggle .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .toggle .name { font-weight: 600; }
+    input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      flex: none;
+      width: 40px;
+      height: 22px;
+      margin: 0;
+      border-radius: 999px;
+      background: var(--line);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+      transition: transform 0.15s;
+    }
+    input[type="checkbox"]:checked { background: var(--accent); }
+    input[type="checkbox"]:checked::after { transform: translateX(18px); background: var(--on-accent); box-shadow: none; }
+
+    #status { min-height: 1.4em; font: 12.5px/1.4 var(--mono); color: var(--ok); }
+    @media (prefers-reduced-motion: reduce) {
+      input[type="checkbox"], input[type="checkbox"]::after { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icons/icon-128.png" alt="">
+      <h1>Browserly</h1>
+    </header>
+    <p class="lede">Local programs can control this browser only for the sites and operations you allow here.</p>
+
+    <section aria-labelledby="site-access">
+      <h2 id="site-access">Site access</h2>
+      <div>
+        <div class="label">Granted origins</div>
+      </div>
+      <ul id="granted"><li>loading…</li></ul>
+      <label for="origins" class="hint">Origin patterns, one per line, e.g. <code>https://example.com/*</code></label>
+      <textarea id="origins" rows="4" placeholder="https://example.com/*"></textarea>
+      <div class="buttons">
+        <button id="grant" class="primary">Grant these sites</button>
+        <button id="grant-all">Grant all sites</button>
+        <button id="revoke-all">Revoke all sites</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="operations">
+      <h2 id="operations">Operations</h2>
+      <label class="toggle" for="evaluate">
+        <span class="text">
+          <span class="name">Allow running JavaScript in pages</span>
+          <span class="hint"><code>page.evaluate</code>, <code>wait_for_function</code></span>
+        </span>
+        <input type="checkbox" id="evaluate" role="switch">
+      </label>
+      <p class="hint">Scripts run with full access to the page, including logged-in sessions. Leave off unless needed.</p>
+    </section>
+
+    <div id="status" role="status" aria-live="polite"></div>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

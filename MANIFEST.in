@@ -1,0 +1,7 @@
+include LICENSE README.md
+graft extension
+graft protocol
+graft docs
+graft examples
+graft tests
+global-exclude .DS_Store *.py[cod] __pycache__

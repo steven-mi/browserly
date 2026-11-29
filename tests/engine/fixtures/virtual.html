@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Virtual list</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 16px sans-serif; }
+  #vp { height: 400px; overflow-y: auto; position: relative; border: 1px solid #999; width: 400px; }
+  #space { position: relative; }
+  .vrow { position: absolute; left: 0; right: 0; height: 40px; line-height: 40px; border-bottom: 1px solid #ddd; }
+</style></head>
+<body>
+<div id="vp"><div id="space"></div></div>
+<script>
+  const ROWS = 200, H = 40;
+  const vp = document.getElementById('vp'), space = document.getElementById('space');
+  space.style.height = ROWS * H + 'px';
+  function render() {
+    const first = Math.max(0, Math.floor(vp.scrollTop / H) - 2);
+    const last = Math.min(ROWS, Math.ceil((vp.scrollTop + vp.clientHeight) / H) + 2);
+    space.replaceChildren();           // old nodes are thrown away, like real virtualised lists
+    for (let i = first; i < last; i++) {
+      const r = document.createElement('div'); r.className = 'vrow'; r.style.top = i * H + 'px'; r.textContent = 'Row ' + i; space.append(r);
+    }
+  }
+  vp.addEventListener('scroll', render);
+  render();
+</script>
+</body></html>

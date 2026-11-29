@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Node
+node_modules/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets and local config
+.env
+.env.*
+*.pem
+*.key
+
+# Local Browserly state (normally lives in ~/.browserly)
+.browserly/
+*.sock
+host.log
+
+# Screenshots written by examples/tests
+screenshots/
+*.png
+*.jpg
+!tests/**/*.png
+!tests/**/*.jpg
+!extension/icons/*.png

@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Infinite window</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  .card { height: 120px; margin: 8px; border: 1px solid #999; padding: 8px; box-sizing: border-box; }
+  #sentinel { height: 20px; }
+  #spinner { height: 30px; }
+</style></head>
+<body>
+<div id="feed"></div>
+<div id="sentinel"></div>
+<div id="spinner"></div>
+<script>
+  const TOTAL = 100, BATCH = 20, DELAY = 150;
+  let loaded = 0, loading = false;
+  function loadMore() {
+    if (loading || loaded >= TOTAL) return;
+    loading = true;
+    document.getElementById('spinner').textContent = 'loading…';
+    setTimeout(() => {           // simulated network latency
+      const feed = document.getElementById('feed');
+      for (let i = 0; i < BATCH; i++) {
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.innerHTML = '<a href="/item/' + (loaded + 1) + '">Item ' + (loaded + 1) + '</a>';
+        d.dataset.id = 'id-' + (loaded + 1);
+        feed.append(d); loaded++;
+      }
+      loading = false;
+      document.getElementById('spinner').textContent = '';
+    }, DELAY);
+  }
+  new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) loadMore(); }).observe(document.getElementById('sentinel'));
+  loadMore();
+</script>
+</body></html>
